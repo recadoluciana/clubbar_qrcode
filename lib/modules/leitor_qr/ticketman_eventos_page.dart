@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/config/api_config.dart';
 import '../../core/services/api_service.dart';
 import '../../core/theme/clubbar_colors.dart';
+import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import 'leitor_qr_retirada_ingresso.dart';
 
@@ -27,7 +28,7 @@ class _TicketmanEventosHojePageState extends State<TicketmanEventosHojePage> {
   }
 
   String _dataHora(Object? valor) {
-    final data = DateTime.tryParse('${valor ?? ''}');
+    final data = HorarioBrasil.deTextoBrasil(valor);
     return data == null
         ? 'Data e hora não informadas'
         : DateFormat('dd/MM/yyyy HH:mm').format(data);
@@ -71,7 +72,7 @@ class _TicketmanEventosHojePageState extends State<TicketmanEventosHojePage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Eventos que começam hoje ou ainda estão em andamento, ${DateFormat('dd/MM/yyyy').format(DateTime.now())}.',
+                  'Eventos que começam hoje ou ainda estão em andamento, ${DateFormat('dd/MM/yyyy').format(HorarioBrasil.agora())}.',
                   style: const TextStyle(color: ClubbarColors.textoSecundario),
                 ),
                 const SizedBox(height: 16),
@@ -179,7 +180,7 @@ class _TicketmanResumoEventoPageState extends State<TicketmanResumoEventoPage> {
   }
 
   String _dataHora(Object? valor) {
-    final data = DateTime.tryParse('${valor ?? ''}');
+    final data = HorarioBrasil.deTextoBrasil(valor);
     return data == null
         ? 'Data e hora não informadas'
         : DateFormat('dd/MM/yyyy HH:mm').format(data);
@@ -467,7 +468,7 @@ class _TicketmanIngressosEventoPageState
   }
 
   String _dataHora(Object? valor) {
-    final data = DateTime.tryParse('${valor ?? ''}');
+    final data = HorarioBrasil.deTextoBrasil(valor);
     return data == null ? '—' : DateFormat('dd/MM/yyyy HH:mm').format(data);
   }
 

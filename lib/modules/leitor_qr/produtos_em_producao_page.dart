@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/config/api_config.dart';
 import '../../core/services/api_service.dart';
 import '../../core/theme/clubbar_colors.dart';
+import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import '../../core/widgets/clubbar_page_header.dart';
@@ -115,7 +116,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
 
   String _formatarDataHora(dynamic valor) {
     final texto = '${valor ?? ''}'.trim();
-    final data = DateTime.tryParse(texto);
+    final data = HorarioBrasil.deTextoBrasil(texto);
     if (data == null) return 'Não informada';
     return DateFormat("dd/MM/yyyy 'às' HH:mm", 'pt_BR').format(data);
   }
@@ -129,7 +130,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
 
   Widget _linhaPreparacao(dynamic valor) {
     final texto = '${valor ?? ''}'.trim();
-    final inicio = DateTime.tryParse(texto);
+    final inicio = HorarioBrasil.deTextoBrasil(texto);
     if (inicio == null) {
       return _linha(
         Icons.schedule_rounded,
@@ -138,7 +139,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
       );
     }
 
-    final diferenca = DateTime.now().difference(inicio);
+    final diferenca = HorarioBrasil.agora().difference(inicio);
     final minutos = diferenca.isNegative ? 0 : diferenca.inMinutes;
     final cor = minutos > 30
         ? Colors.red.shade700

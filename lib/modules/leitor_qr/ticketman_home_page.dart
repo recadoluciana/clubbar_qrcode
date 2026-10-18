@@ -8,6 +8,7 @@ import '../leitor_qr/ticketman_eventos_page.dart';
 import '../auth/login_page.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/clubbar_colors.dart';
+import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 
 class TicketmanHomePage extends StatefulWidget {
@@ -152,7 +153,9 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
   }
 
   void iniciarRelogio() {
-    dataHoraAtual = DateFormat('dd/MM/yyyy HH:mm:ss').format(DateTime.now());
+    dataHoraAtual = DateFormat(
+      'dd/MM/yyyy HH:mm:ss',
+    ).format(HorarioBrasil.agora());
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -160,7 +163,7 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
       setState(() {
         dataHoraAtual = DateFormat(
           'dd/MM/yyyy HH:mm:ss',
-        ).format(DateTime.now());
+        ).format(HorarioBrasil.agora());
       });
     });
   }

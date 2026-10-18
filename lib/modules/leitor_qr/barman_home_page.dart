@@ -5,6 +5,7 @@ import '../../core/config/api_config.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/clubbar_colors.dart';
+import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import '../auth/login_page.dart';
 import 'entregas_pendentes_page.dart';
@@ -59,7 +60,9 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   }
 
   void _atualizarRelogio() {
-    dataHoraAtual = DateFormat('dd/MM/yyyy HH:mm:ss').format(DateTime.now());
+    dataHoraAtual = DateFormat(
+      'dd/MM/yyyy HH:mm:ss',
+    ).format(HorarioBrasil.agora());
   }
 
   void iniciarAtualizacaoResumo() {
