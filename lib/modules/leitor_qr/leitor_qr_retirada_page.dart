@@ -4,7 +4,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:vibration/vibration.dart';
 
 import '../../../core/config/api_config.dart';
 import '../../../core/services/api_service.dart';
@@ -53,19 +52,13 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   }
 
   Future<void> vibrarSucesso() async {
-    final possuiVibrador = await Vibration.hasVibrator();
-
-    if (possuiVibrador) {
-      await Vibration.vibrate(duration: 200);
-    }
+    await HapticFeedback.lightImpact();
   }
 
   Future<void> vibrarErro() async {
-    final possuiVibrador = await Vibration.hasVibrator();
-
-    if (possuiVibrador) {
-      await Vibration.vibrate(pattern: [0, 300, 150, 300]);
-    }
+    await HapticFeedback.heavyImpact();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    await HapticFeedback.heavyImpact();
   }
 
   Future<void> tocarOk() async {
