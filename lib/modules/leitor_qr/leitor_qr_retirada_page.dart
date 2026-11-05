@@ -589,6 +589,15 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
                           titulo: 'Itens',
                           valor: _textoCampo(produto, ['itens_resumo']),
                         ),
+                        const SizedBox(height: 10),
+                        _linhaInformacao(
+                          icone: Icons.payments_outlined,
+                          titulo: 'Pagamento',
+                          valor:
+                              (produto['mensagem_pagamento'] ??
+                                      'Consulte a situação do pagamento.')
+                                  .toString(),
+                        ),
                       ],
 
                       if (observacao.isNotEmpty) ...[
@@ -933,7 +942,9 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
       if (entrega) {
         final token = (produto['qrcode_token'] ?? '').toString().trim();
         if (token.isEmpty) throw Exception('QR Code de entrega inválido.');
-        await ApiService.confirmarRetiradaPorToken(token: token);
+        final resultado = await ApiService.confirmarRetiradaPorToken(
+          token: token,
+        );
         if (!mounted || !dialogContext.mounted) return false;
         Navigator.pop(dialogContext, true);
         await tocarOk();
@@ -942,7 +953,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
         await _mostrarResultado(
           sucesso: true,
           titulo: 'Entrega confirmada',
-          mensagem: 'Pedido entregue e pagamento na entrega registrado.',
+          mensagem: (resultado['msg'] ?? 'Entrega confirmada.').toString(),
           fecharAutomaticamente: const Duration(seconds: 2),
         );
         await _prepararNovaLeitura();
