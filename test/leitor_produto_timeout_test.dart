@@ -10,7 +10,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('QR externo libera leitor e não repete o mesmo aviso', (tester) async {
+  testWidgets('QR externo volta à tela inicial e permite abrir outra leitura', (tester) async {
     SharedPreferences.setMockInitialValues({'usuario_id': 1});
     const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => 'token');
@@ -21,8 +21,16 @@ void main() {
       return http.Response('{}', 200);
     });
     await http.runWithClient(() async {
-      await tester.pumpWidget(const MaterialApp(home: LeitorQrRetiradaScreen()));
-      await tester.pump();
+      await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => const LeitorQrRetiradaScreen(),
+          )),
+          child: const Text('Iniciar leitura'),
+        ),
+      ))));
+      await tester.tap(find.text('Iniciar leitura'));
+      await tester.pumpAndSettle();
       void ler(String codigo) {
         tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
           BarcodeCapture(barcodes: [Barcode(rawValue: codigo)]),
@@ -33,18 +41,23 @@ void main() {
       expect(find.text('Este QR Code não pertence ao Clubbar.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Centralize o QR Code dentro da moldura'), findsOneWidget);
+      expect(find.text('Iniciar leitura'), findsOneWidget);
+      expect(find.byType(MobileScanner), findsNothing);
+      await tester.tap(find.text('Iniciar leitura'));
+      await tester.pumpAndSettle();
       ler('https://exemplo.com');
-      await tester.pump();
-      expect(find.text('QR Code inválido'), findsNothing);
-      ler('outro código');
       await tester.pump();
       expect(find.text('QR Code inválido'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Iniciar leitura'), findsOneWidget);
       expect(consultas, 0);
+      await tester.tap(find.text('Iniciar leitura'));
+      await tester.pumpAndSettle();
+      ler('CLUBBAR-PRODUTO:teste');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(consultas, 1);
     }, () => client);
   });
 

@@ -36,7 +36,6 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   bool processando = false;
   bool lendoQr = true;
   bool confirmandoRetirada = false;
-  String? _ultimoQrInvalido;
 
   static const String _prefixoProduto = 'CLUBBAR-PRODUTO:';
   static const String _prefixoIngresso = 'CLUBBAR-INGRESSO:';
@@ -371,9 +370,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   }
 
   Future<void> _processarQr(String raw) async {
-    final codigo = raw.trim();
-    if (processando || codigo == _ultimoQrInvalido) return;
-    _ultimoQrInvalido = null;
+    if (processando) return;
 
     setState(() {
       processando = true;
@@ -432,7 +429,6 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
 
       await _abrirConfirmacaoProduto(produto: produto);
     } on _QrInvalidoException catch (e) {
-      _ultimoQrInvalido = codigo;
       unawaited(_ignorarFalha(tocarErro()));
       unawaited(_ignorarFalha(vibrarErro()));
 
@@ -443,7 +439,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
         mensagem: e.mensagem,
         fecharAutomaticamente: const Duration(seconds: 3),
       );
-      await _prepararNovaLeitura();
+      if (mounted) Navigator.of(context).pop();
     } on TimeoutException {
       unawaited(_ignorarFalha(tocarErro()));
       unawaited(_ignorarFalha(vibrarErro()));
