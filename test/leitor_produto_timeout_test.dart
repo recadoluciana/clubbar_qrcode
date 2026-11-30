@@ -36,24 +36,19 @@ void main() {
           BarcodeCapture(barcodes: [Barcode(rawValue: codigo)]),
         );
       }
-      ler('https://exemplo.com');
-      await tester.pump();
-      expect(find.text('Este QR Code não pertence ao Clubbar.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-      expect(find.text('Iniciar leitura'), findsOneWidget);
-      expect(find.byType(MobileScanner), findsNothing);
-      await tester.tap(find.text('Iniciar leitura'));
-      await tester.pumpAndSettle();
-      ler('https://exemplo.com');
-      await tester.pump();
-      expect(find.text('QR Code inválido'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-      expect(find.text('Iniciar leitura'), findsOneWidget);
+      for (var tentativa = 0; tentativa < 8; tentativa++) {
+        expect(tester.widget<MobileScanner>(find.byType(MobileScanner)).controller!.autoStart, isFalse);
+        ler('https://exemplo.com');
+        await tester.pump();
+        expect(find.text('Este QR Code não pertence ao Clubbar.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(find.text('Iniciar leitura'), findsOneWidget);
+        expect(find.byType(MobileScanner), findsNothing);
+        await tester.tap(find.text('Iniciar leitura'));
+        await tester.pumpAndSettle();
+      }
       expect(consultas, 0);
-      await tester.tap(find.text('Iniciar leitura'));
-      await tester.pumpAndSettle();
       ler('CLUBBAR-PRODUTO:teste');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));

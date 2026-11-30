@@ -25,9 +25,11 @@ class LeitorQrRetiradaScreen extends StatefulWidget {
 }
 
 class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
+  static Future<void> _encerramentoAnterior = Future<void>.value();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   final MobileScannerController _scannerController = MobileScannerController(
+    autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
     facing: CameraFacing.back,
     torchEnabled: false,
@@ -36,6 +38,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   bool processando = false;
   bool lendoQr = true;
   bool confirmandoRetirada = false;
+  Future<void>? _inicioCamera;
 
   static const String _prefixoProduto = 'CLUBBAR-PRODUTO:';
   static const String _prefixoIngresso = 'CLUBBAR-INGRESSO:';
@@ -51,7 +54,21 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
 
   @override
   void dispose() {
-    _scannerController.dispose();
+    final inicio = _inicioCamera;
+    final anterior = _encerramentoAnterior;
+    _encerramentoAnterior = () async {
+      try {
+        await anterior;
+      } catch (_) {
+        // Continue a liberação mesmo se um encerramento anterior falhar.
+      }
+      try {
+        await inicio;
+      } catch (_) {
+        // Ainda é necessário liberar o controlador após uma falha ao iniciar.
+      }
+      await _scannerController.dispose();
+    }();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -239,6 +256,11 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   }
 
   Future<void> _iniciarLeitura() async {
+    try {
+      await _encerramentoAnterior;
+    } catch (_) {
+      // Uma falha no encerramento não deve impedir uma nova tentativa.
+    }
     if (!mounted) return;
 
     setState(() {
@@ -248,7 +270,8 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
     });
 
     try {
-      await _scannerController.start();
+      _inicioCamera = _scannerController.start();
+      await _inicioCamera;
     } catch (_) {
       // A câmera pode já estar iniciada.
     }
