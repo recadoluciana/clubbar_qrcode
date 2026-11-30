@@ -391,7 +391,8 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
        *
        * A resposta esperada é um Map com os dados do produto.
        */
-      final produto = await ApiService.buscarProdutoPorToken(token: token);
+      final produto = await ApiService.buscarProdutoPorToken(token: token)
+          .timeout(const Duration(seconds: 12));
 
       if (!mounted) return;
 
@@ -422,9 +423,21 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
       }
 
       await _abrirConfirmacaoProduto(produto: produto);
+    } on TimeoutException {
+      unawaited(_ignorarFalha(tocarErro()));
+      unawaited(_ignorarFalha(vibrarErro()));
+
+      if (!mounted) return;
+      await _mostrarResultado(
+        sucesso: false,
+        titulo: 'Consulta demorou demais',
+        mensagem: 'Verifique a conexão e tente ler o QR Code novamente.',
+        fecharAutomaticamente: const Duration(seconds: 3),
+      );
+      await _prepararNovaLeitura();
     } catch (e) {
-      await tocarErro();
-      await vibrarErro();
+      unawaited(_ignorarFalha(tocarErro()));
+      unawaited(_ignorarFalha(vibrarErro()));
 
       if (!mounted) return;
 
