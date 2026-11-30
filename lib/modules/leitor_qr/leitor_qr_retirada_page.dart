@@ -12,6 +12,11 @@ import 'package:flutter/services.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/theme/clubbar_colors.dart';
 
+class _QrInvalidoException implements Exception {
+  const _QrInvalidoException(this.mensagem);
+  final String mensagem;
+}
+
 class LeitorQrRetiradaScreen extends StatefulWidget {
   const LeitorQrRetiradaScreen({super.key});
 
@@ -31,6 +36,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   bool processando = false;
   bool lendoQr = true;
   bool confirmandoRetirada = false;
+  String? _ultimoQrInvalido;
 
   static const String _prefixoProduto = 'CLUBBAR-PRODUTO:';
   static const String _prefixoIngresso = 'CLUBBAR-INGRESSO:';
@@ -163,13 +169,13 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
         : '';
 
     if (prefixo.isEmpty) {
-      throw Exception('Este QR Code não pertence ao Clubbar.');
+      throw const _QrInvalidoException('Este QR Code não pertence ao Clubbar.');
     }
 
     final token = texto.substring(prefixo.length).trim();
 
     if (token.isEmpty) {
-      throw Exception('Token do produto não encontrado.');
+      throw const _QrInvalidoException('Token do produto não encontrado.');
     }
 
     return token;
@@ -365,7 +371,9 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   }
 
   Future<void> _processarQr(String raw) async {
-    if (processando) return;
+    final codigo = raw.trim();
+    if (processando || codigo == _ultimoQrInvalido) return;
+    _ultimoQrInvalido = null;
 
     setState(() {
       processando = true;
@@ -423,6 +431,19 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
       }
 
       await _abrirConfirmacaoProduto(produto: produto);
+    } on _QrInvalidoException catch (e) {
+      _ultimoQrInvalido = codigo;
+      unawaited(_ignorarFalha(tocarErro()));
+      unawaited(_ignorarFalha(vibrarErro()));
+
+      if (!mounted) return;
+      await _mostrarResultado(
+        sucesso: false,
+        titulo: 'QR Code inválido',
+        mensagem: e.mensagem,
+        fecharAutomaticamente: const Duration(seconds: 3),
+      );
+      await _prepararNovaLeitura();
     } on TimeoutException {
       unawaited(_ignorarFalha(tocarErro()));
       unawaited(_ignorarFalha(vibrarErro()));
