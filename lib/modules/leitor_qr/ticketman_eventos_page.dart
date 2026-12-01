@@ -40,7 +40,7 @@ class _TicketmanEventosHojePageState extends State<TicketmanEventosHojePage> {
       _erro = null;
     });
     try {
-      final eventos = await ApiService.listarEventosHojeTicketman();
+      final eventos = await ApiService.listarEventosTicketman();
       if (mounted) {
         setState(() => _eventos = eventos);
       }
@@ -71,9 +71,9 @@ class _TicketmanEventosHojePageState extends State<TicketmanEventosHojePage> {
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'Eventos que começam hoje ou ainda estão em andamento, ${DateFormat('dd/MM/yyyy').format(HorarioBrasil.agora())}.',
-                  style: const TextStyle(color: ClubbarColors.textoSecundario),
+                const Text(
+                  'Eventos em andamento e próximos eventos do estabelecimento.',
+                  style: TextStyle(color: ClubbarColors.textoSecundario),
                 ),
                 const SizedBox(height: 16),
                 if (_erro != null)
@@ -108,7 +108,7 @@ class _TicketmanEventosHojePageState extends State<TicketmanEventosHojePage> {
                           Icon(Icons.event_busy_outlined, size: 46),
                           SizedBox(height: 10),
                           Text(
-                            'Não há eventos em andamento hoje.',
+                            'Não há eventos em andamento ou agendados.',
                             textAlign: TextAlign.center,
                           ),
                         ],

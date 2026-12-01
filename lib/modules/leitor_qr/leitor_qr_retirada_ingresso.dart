@@ -119,7 +119,7 @@ class _LeitorQrRetiradaIngressoScreenState
     if (texto.contains('data do evento') ||
         texto.contains('válido para o evento') ||
         texto.contains('valido para o evento')) {
-      return 'Ingresso de outra data.\n$mensagem';
+      return 'Ingresso fora do horário de entrada.\n$mensagem';
     }
     if (texto.contains('cancelado')) {
       return 'Ingresso cancelado.\nEste ingresso não pode ser validado.';

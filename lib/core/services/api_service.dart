@@ -393,14 +393,14 @@ class ApiService {
     return body;
   }
 
-  static Future<List<Map<String, dynamic>>> listarEventosHojeTicketman() async {
-    final response = await get('/eventos/leitor-ingressos/hoje');
+  static Future<List<Map<String, dynamic>>> listarEventosTicketman() async {
+    final response = await get('/eventos/leitor-ingressos/proximos');
     final texto = response.body.trim();
     final corpo = texto.isEmpty ? const <dynamic>[] : jsonDecode(texto);
     if (response.statusCode != 200) {
       final detalhe = corpo is Map ? corpo['detail']?.toString() : null;
       throw Exception(
-        detalhe ?? 'Não foi possível carregar os eventos de hoje.',
+        detalhe ?? 'Não foi possível carregar os eventos.',
       );
     }
     return (corpo as List)
