@@ -193,6 +193,8 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
     final foto = _foto(item);
     final entregando = _entregando.contains(id);
     final pendente = widget.filtro == ProdutosControleBarFiltro.pendentes;
+    final valor = num.tryParse('${item['valor_unitario'] ?? ''}');
+    final cortesia = item['eh_cortesia'];
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -275,6 +277,16 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
             ),
             const SizedBox(height: 9),
             if (pendente) ...[
+              if (cortesia is bool && valor != null) ...[
+                _linha(
+                  cortesia ? Icons.card_giftcard_outlined : Icons.sell_outlined,
+                  cortesia ? 'Cortesia' : 'Comprado (valor unitário)',
+                  NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$')
+                      .format(valor)
+                      .replaceAll('\u00a0', ' '),
+                ),
+                const SizedBox(height: 9),
+              ],
               _linha(
                 Icons.calendar_month_outlined,
                 'Compra',
@@ -357,7 +369,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
     final tituloCabecalho = widget.filtro.titulo;
     final subtituloCabecalho =
         widget.filtro == ProdutosControleBarFiltro.pendentes
-        ? 'Produtos comprados e ainda não utilizados'
+        ? 'Produtos comprados ou resgatados e ainda não utilizados'
         : '${_itens.length} ${_itens.length == 1 ? 'produto em preparação.' : 'produtos em preparação.'}';
 
     return Scaffold(
