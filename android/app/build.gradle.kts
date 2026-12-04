@@ -1,4 +1,7 @@
 import java.util.Properties
+import com.android.build.api.dsl.ApplicationExtension
+import org.gradle.kotlin.dsl.configure
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -18,7 +21,7 @@ if (keystorePropertiesFile.exists()) {
 fun signingValue(propertyName: String, environmentName: String): String? =
     System.getenv(environmentName) ?: keystoreProperties.getProperty(propertyName)
 
-android {
+extensions.configure<ApplicationExtension> {
     namespace = "com.clubbar.clubbar_qrcode"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -26,10 +29,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -56,6 +55,12 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
