@@ -1059,8 +1059,8 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
           mensagem.toLowerCase().contains('já foi entregue') ||
           mensagem.toLowerCase().contains('ja foi entregue');
 
-      await tocarErro();
-      await vibrarErro();
+      unawaited(_ignorarFalha(tocarErro()));
+      unawaited(_ignorarFalha(vibrarErro()));
 
       if (!mounted || !dialogContext.mounted) return false;
 
