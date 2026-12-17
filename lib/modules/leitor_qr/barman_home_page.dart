@@ -382,7 +382,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
               abrirProdutosControleBar(ProdutosControleBarFiltro.pendentes),
         ),
         _cardResumo(
-          titulo: 'Em preparação',
+          titulo: 'Preparando/buscando',
           quantidade: _numeroResumo('em_preparacao'),
           icone: Icons.restaurant_rounded,
           cor: Colors.orange.shade800,

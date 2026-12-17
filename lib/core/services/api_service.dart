@@ -270,6 +270,27 @@ class ApiService {
     return body;
   }
 
+  static Future<void> salvarDadosControleBar({
+    required int itvendaId,
+    required String mesa,
+    required String nome,
+    required String observacao,
+  }) async {
+    final usuarioId = await StorageService.getUsuarioId();
+    if (usuarioId == null || usuarioId == 0) {
+      throw Exception('Usuário responsável não identificado. Faça login novamente.');
+    }
+    final response = await _tratarRespostaDeAutenticacao(await http.patch(
+      Uri.parse('${ApiConfig.baseUrl}/entregas/controle-bar/$itvendaId/dados?usuario_id=$usuarioId'),
+      headers: await _headers(),
+      body: jsonEncode({'nrmesa': mesa, 'nome': nome, 'observacao': observacao}),
+    ));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final body = response.body.trim().isEmpty ? <String, dynamic>{} : jsonDecode(response.body);
+      throw Exception(body is Map ? body['detail'] ?? 'Não foi possível salvar os dados.' : 'Não foi possível salvar os dados.');
+    }
+  }
+
   static Future<List<Map<String, dynamic>>> listarProdutosEmProducao() async {
     final usuarioId = await StorageService.getUsuarioId();
     if (usuarioId == null || usuarioId == 0) {
