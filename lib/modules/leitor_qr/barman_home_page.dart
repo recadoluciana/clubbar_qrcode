@@ -331,7 +331,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
         child: GestureDetector(
           onTap: onTap,
           child: Container(
-            height: 82,
+            height: 98,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             decoration: BoxDecoration(
@@ -358,7 +358,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
