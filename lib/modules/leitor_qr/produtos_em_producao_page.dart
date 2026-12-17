@@ -21,12 +21,12 @@ extension on ProdutosControleBarFiltro {
 
   String get titulo => switch (this) {
     ProdutosControleBarFiltro.pendentes => 'Produtos pendentes',
-    ProdutosControleBarFiltro.preparando => 'Em preparação',
+    ProdutosControleBarFiltro.preparando => 'Preparando/buscando',
   };
 
   String get mensagemVazia => switch (this) {
     ProdutosControleBarFiltro.pendentes => 'Nenhum produto pendente.',
-    ProdutosControleBarFiltro.preparando => 'Nenhum produto em preparação.',
+    ProdutosControleBarFiltro.preparando => 'Nenhum produto nesta etapa.',
   };
 
   IconData get icone => switch (this) {
@@ -44,11 +44,59 @@ class ProdutosEmProducaoPage extends StatefulWidget {
   State<ProdutosEmProducaoPage> createState() => _ProdutosEmProducaoPageState();
 }
 
+class _DialogDados extends StatefulWidget {
+  const _DialogDados({required this.item});
+  final Map<String, dynamic> item;
+  @override
+  State<_DialogDados> createState() => _DialogDadosState();
+}
+
+class _DialogDadosState extends State<_DialogDados> {
+  late final TextEditingController mesa;
+  late final TextEditingController nome;
+  late final TextEditingController observacao;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.item;
+    mesa = TextEditingController(text: '${item['nrmesa'] ?? ''}');
+    final nomeRetirada = '${item['nome_retirada'] ?? ''}'.trim();
+    nome = TextEditingController(text: nomeRetirada.isNotEmpty ? nomeRetirada : '${item['nmcliente'] ?? ''}');
+    observacao = TextEditingController(text: '${item['dsobsitvenda'] ?? ''}');
+  }
+
+  @override
+  void dispose() {
+    mesa.dispose();
+    nome.dispose();
+    observacao.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Dados para retirada'),
+    content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      TextField(controller: mesa, maxLength: 50, decoration: const InputDecoration(labelText: 'Mesa')),
+      TextField(controller: nome, maxLength: 150, decoration: const InputDecoration(labelText: 'Nome')),
+      TextField(controller: observacao, maxLength: 255, maxLines: 2, decoration: const InputDecoration(labelText: 'Observação')),
+    ])),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      FilledButton(onPressed: () => Navigator.pop(context, {
+        'mesa': mesa.text.trim(), 'nome': nome.text.trim(), 'observacao': observacao.text.trim(),
+      }), child: const Text('Salvar')),
+    ],
+  );
+}
+
 class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
   bool _carregando = true;
   String? _erro;
   List<Map<String, dynamic>> _itens = const [];
   final Set<int> _entregando = <int>{};
+  final Set<int> _salvando = <int>{};
   Timer? _tempoPreparacaoTimer;
 
   @override
@@ -106,6 +154,28 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
       );
     } finally {
       if (mounted) setState(() => _entregando.remove(id));
+    }
+  }
+
+  Future<void> _editarDados(Map<String, dynamic> item) async {
+    final id = int.tryParse('${item['itvenda_id']}');
+    if (id == null || _salvando.contains(id)) return;
+    final dados = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => _DialogDados(item: item),
+    );
+    if (dados == null || !mounted) return;
+    setState(() => _salvando.add(id));
+    try {
+      await ApiService.salvarDadosControleBar(itvendaId: id, mesa: dados['mesa']!,
+          nome: dados['nome']!, observacao: dados['observacao']!);
+      if (!mounted) return;
+      AppSnackBar.sucesso(context, 'Dados atualizados.');
+      await _carregar();
+    } catch (e) {
+      if (mounted) AppSnackBar.erro(context, e.toString().replaceFirst('Exception: ', ''), mostrarFechar: true);
+    } finally {
+      if (mounted) setState(() => _salvando.remove(id));
     }
   }
 
@@ -189,6 +259,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
     final id = int.tryParse('${item['itvenda_id']}') ?? 0;
     final mesa = '${item['nrmesa'] ?? ''}'.trim();
     final observacao = '${item['dsobsitvenda'] ?? ''}'.trim();
+    final nomeRetirada = '${item['nome_retirada'] ?? ''}'.trim();
     final usuarioPreparacao = '${item['nmuserentregaitvenda'] ?? ''}'.trim();
     final foto = _foto(item);
     final entregando = _entregando.contains(id);
@@ -272,8 +343,8 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
             const SizedBox(height: 14),
             _linha(
               Icons.person_outline_rounded,
-              'Cliente',
-              '${item['nmcliente'] ?? 'Não informado'}',
+              pendente ? 'Cliente' : 'Nome para retirada',
+              nomeRetirada.isNotEmpty ? nomeRetirada : '${item['nmcliente'] ?? 'Não informado'}',
             ),
             const SizedBox(height: 9),
             if (pendente) ...[
@@ -305,6 +376,10 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
                 observacao.isEmpty ? 'Sem observação' : observacao,
               ),
             if (widget.filtro == ProdutosControleBarFiltro.preparando) ...[
+              Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                onPressed: _salvando.contains(id) || entregando ? null : () => _editarDados(item),
+                icon: const Icon(Icons.edit_outlined), label: const Text('Editar dados'),
+              )),
               const SizedBox(height: 9),
               _linhaPreparacao(item['dtpreparacao']),
               const SizedBox(height: 9),
@@ -318,7 +393,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: entregando ? null : () => _entregar(item),
+                  onPressed: entregando || _salvando.contains(id) ? null : () => _entregar(item),
                   icon: entregando
                       ? const SizedBox(
                           width: 18,
@@ -370,7 +445,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
     final subtituloCabecalho =
         widget.filtro == ProdutosControleBarFiltro.pendentes
         ? 'Produtos comprados ou resgatados e ainda não utilizados'
-        : '${_itens.length} ${_itens.length == 1 ? 'produto em preparação.' : 'produtos em preparação.'}';
+        : '${_itens.length} ${_itens.length == 1 ? 'produto nesta etapa.' : 'produtos nesta etapa.'}';
 
     return Scaffold(
       appBar: ClubbarAppBar(
