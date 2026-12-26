@@ -5,6 +5,7 @@ import '../../core/services/storage_service.dart';
 import '../../core/theme/clubbar_colors.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
+import '../caixa/caixa_page.dart';
 import '../leitor_qr/barman_home_page.dart';
 import '../leitor_qr/ticketman_home_page.dart';
 
@@ -44,6 +45,8 @@ class _LoginPageState extends State<LoginPage> {
           .toUpperCase();
       final Widget? destino = cargo == 'TICKETMAN'
           ? const TicketmanHomePage()
+          : cargo == 'CASHIER'
+          ? const CaixaPage()
           : cargo == 'BARMAN' || cargo == 'WAITER' || cargo == 'MOTOBOY'
           ? const BarmanHomePage()
           : null;
@@ -53,7 +56,7 @@ class _LoginPageState extends State<LoginPage> {
         if (mounted) {
           AppSnackBar.erro(
             context,
-            'Este aplicativo é exclusivo para Barman, Waiter, Motoboy e Ticketman.',
+            'Este aplicativo é exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
           );
         }
         return;
@@ -169,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 18),
                   const Text(
-                    'Acesso exclusivo para Barman, Waiter, Motoboy e Ticketman.',
+                    'Acesso exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,

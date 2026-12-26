@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'modules/auth/login_page.dart';
+import 'modules/caixa/caixa_page.dart';
 import 'modules/leitor_qr/barman_home_page.dart';
 import 'modules/leitor_qr/ticketman_home_page.dart';
 
@@ -62,7 +63,8 @@ class _DecisorDeSessaoState extends State<_DecisorDeSessao> {
         cargo == 'TICKETMAN' ||
         cargo == 'BARMAN' ||
         cargo == 'WAITER' ||
-        cargo == 'MOTOBOY';
+        cargo == 'MOTOBOY' ||
+        cargo == 'CASHIER';
     if (token != null && token.isNotEmpty && !operacional) {
       await StorageService.clearToken();
     }
@@ -80,6 +82,7 @@ class _DecisorDeSessaoState extends State<_DecisorDeSessao> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (!_temSessaoOperacional) return const LoginPage();
+    if (_cargo == 'CASHIER') return const CaixaPage();
     if (_cargo == 'TICKETMAN') return const TicketmanHomePage();
     return const BarmanHomePage();
   }
