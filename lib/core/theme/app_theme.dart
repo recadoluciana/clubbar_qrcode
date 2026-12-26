@@ -4,12 +4,15 @@ import 'clubbar_colors.dart';
 
 class AppTheme {
   static ThemeData get light {
+    final tipografia = ThemeData.light().typography;
     return ThemeData(
       useMaterial3: true,
 
       scaffoldBackgroundColor: Colors.white,
 
-      textTheme: ThemeData.light().textTheme.apply(fontSizeFactor: 0.92),
+      typography: tipografia.copyWith(
+        englishLike: tipografia.englishLike.apply(fontSizeFactor: 0.92),
+      ),
 
       colorScheme: ColorScheme.fromSeed(
         seedColor: ClubbarColors.primaria,
