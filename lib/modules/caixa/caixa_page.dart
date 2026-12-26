@@ -31,6 +31,7 @@ class _CaixaPageState extends State<CaixaPage> {
   Map<String, dynamic> _pagamento = {};
   List<Map<String, dynamic>> _produtos = [];
   String _busca = '';
+  String? _erroCarregamento;
   bool _ocupado = true;
   bool _consultando = false;
   Timer? _timer;
@@ -73,19 +74,30 @@ class _CaixaPageState extends State<CaixaPage> {
   }
 
   Future<void> _carregar() async {
-    final loja = await _get('/caixa/contexto');
-    final pagamento = await _get('/caixa/checkout/point/ultimo');
-    final carrinho = await _get('/caixa/carrinho');
-    final produtos = await _corpo(ApiService.get('/caixa/produtos')) as List;
-    if (!mounted) return;
-    setState(() {
-      _loja = loja;
-      _carrinho = carrinho;
-      _pagamento = pagamento;
-      _produtos = produtos
-          .map((p) => Map<String, dynamic>.from(p as Map))
-          .toList();
-    });
+    try {
+      final loja = await _get('/caixa/contexto');
+      final pagamento = await _get('/caixa/checkout/point/ultimo');
+      final carrinho = await _get('/caixa/carrinho');
+      final produtos = await _corpo(ApiService.get('/caixa/produtos')) as List;
+      if (!mounted) return;
+      setState(() {
+        _loja = loja;
+        _carrinho = carrinho;
+        _pagamento = pagamento;
+        _produtos = produtos
+            .map((p) => Map<String, dynamic>.from(p as Map))
+            .toList();
+        _erroCarregamento = null;
+      });
+    } catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _erroCarregamento =
+            erro is http.ClientException || erro is FormatException
+            ? 'Não foi possível carregar a Frente de Caixa.'
+            : ApiService().mensagemErroAmigavel(erro);
+      });
+    }
   }
 
   Future<void> _executar(Future<void> Function() operacao) async {
@@ -208,7 +220,7 @@ class _CaixaPageState extends State<CaixaPage> {
     final produtos = _produtos.where(
       (p) => '${p['nome']}'.toLowerCase().contains(_busca),
     );
-    final podeEditar = !_ocupado && !_pendente;
+    final podeEditar = !_ocupado && !_pendente && _erroCarregamento == null;
     return Scaffold(
       appBar: ClubbarAppBar(
         mostrarSair: true,
@@ -233,15 +245,27 @@ class _CaixaPageState extends State<CaixaPage> {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 if (_loja['nmloja'] != null) Text('${_loja['nmloja']}'),
+                if (_erroCarregamento case final erro?)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(erro),
+                    trailing: TextButton(
+                      onPressed: _ocupado ? null : () => _executar(_carregar),
+                      child: const Text('Tentar novamente'),
+                    ),
+                  ),
                 if (_status.isNotEmpty) _statusPagamento(),
                 if (_loja.isNotEmpty && _loja['point_habilitada'] != true)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      _loja['terminal_vinculado'] == true
-                          ? 'Cobranças pela Point estão desativadas neste ambiente.'
-                          : 'Vincule a Point da loja em Recebimentos no Partner.',
-                    ),
+                    child: Text(switch (_loja['estoque_disponivel']) {
+                      false =>
+                        'O estoque e a Point do caixa ainda precisam ser configurados neste ambiente.',
+                      _ when _loja['terminal_vinculado'] == true =>
+                        'Cobranças pela Point estão desativadas neste ambiente.',
+                      _ =>
+                        'Vincule a Point da loja em Recebimentos no Partner.',
+                    }),
                   ),
                 if (_itens.isNotEmpty) ...[
                   Text(
@@ -278,7 +302,7 @@ class _CaixaPageState extends State<CaixaPage> {
                   onChanged: (valor) =>
                       setState(() => _busca = valor.trim().toLowerCase()),
                 ),
-                if (!_ocupado && produtos.isEmpty)
+                if (!_ocupado && _erroCarregamento == null && produtos.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(16),
                     child: Text('Nenhum produto encontrado.'),
@@ -289,6 +313,11 @@ class _CaixaPageState extends State<CaixaPage> {
                       final estoque =
                           (produto['saldo'] as int? ?? 0) -
                           (produto['reservado'] as int? ?? 0);
+                      final disponibilidade = produto['saldo'] == null
+                          ? 'Estoque não cadastrado'
+                          : estoque > 0
+                          ? '$estoque disponíveis'
+                          : 'Sem estoque no caixa';
                       final noPedido = _itens
                           .where(
                             (i) => i['produto_id'] == produto['produto_id'],
@@ -301,7 +330,7 @@ class _CaixaPageState extends State<CaixaPage> {
                         contentPadding: EdgeInsets.zero,
                         title: Text('${produto['nome']}'),
                         subtitle: Text(
-                          '${_moeda.format(produto['preco'])} · ${estoque > 0 ? '$estoque disponíveis' : 'Sem estoque no caixa'}',
+                          '${_moeda.format(produto['preco'])} · $disponibilidade',
                         ),
                         trailing: IconButton(
                           tooltip: 'Adicionar ao pedido',
