@@ -152,12 +152,20 @@ void main() {
         expect(tela, findsOneWidget);
         expect(corAtual(tela), cor);
         expect(tester.widget<Material>(materialDaBarra).color, cor);
+        final coruja = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.image(
+            AssetImage('assets/images/coruja_${cargo.toLowerCase()}.png'),
+          ),
+        );
+        expect(coruja, findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
         expect(corAtual(tela), cor);
         expect(tester.widget<Material>(materialDaBarra).color, cor);
+        expect(coruja, findsOneWidget);
 
         await StorageService.clearToken();
         await tester.pumpAndSettle();

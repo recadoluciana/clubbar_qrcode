@@ -27,6 +27,7 @@ class AppTheme {
       ),
 
       colorScheme: cores,
+      extensions: [if (cargo != null) MarcaOperacional(cargo)],
 
       appBarTheme: AppBarTheme(
         backgroundColor: cores.primary,
@@ -84,4 +85,20 @@ class AppTheme {
   static ThemeData get dark {
     return ThemeData.dark();
   }
+}
+
+class MarcaOperacional extends ThemeExtension<MarcaOperacional> {
+  const MarcaOperacional(this.cargo);
+
+  final CargoOperacional cargo;
+
+  String get coruja => 'assets/images/coruja_${cargo.name}.png';
+
+  @override
+  MarcaOperacional copyWith({CargoOperacional? cargo}) =>
+      MarcaOperacional(cargo ?? this.cargo);
+
+  @override
+  MarcaOperacional lerp(covariant MarcaOperacional? other, double t) =>
+      t < 0.5 ? this : other ?? this;
 }
