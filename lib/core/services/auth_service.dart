@@ -75,18 +75,19 @@ class AuthService {
   }
 
   static Future<void> login(
-    String email,
+    String identificacao,
     String senha, {
     required CargoOperacional cargoSelecionado,
   }) async {
     try {
+      final acesso = identificacao.trim().toLowerCase();
       final response = await ApiService.post('/auth/loginuser', {
-        'email': email,
+        if (acesso.contains('@')) 'email': acesso else 'identificacao': acesso,
         'senha': senha,
       }, limparSessaoAo401: false);
 
-      if (response.statusCode == 401) {
-        throw const AuthException('E-mail ou senha inválidos.');
+      if (response.statusCode == 401 || response.statusCode == 422) {
+        throw const AuthException('Identificação ou senha inválida.');
       }
 
       if (response.statusCode == 403) {
