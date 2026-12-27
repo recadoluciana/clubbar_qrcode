@@ -363,6 +363,7 @@ class _CaixaPageState extends State<CaixaPage> {
     final nomeLoja = _loja['nmloja']?.toString() ?? '';
     final appBar = ClubbarAppBar(
       mostrarSair: true,
+      mostrarCargo: true,
       onSair: _ocupado ? null : () => StorageService.clearToken(),
       actions: [
         IconButton(
@@ -411,12 +412,16 @@ class _CaixaPageState extends State<CaixaPage> {
       appBar: appBar,
       body: Column(
         children: [
-          const ClubbarPageHeader(titulo: 'Frente de caixa'),
           if (_ocupado) const LinearProgressIndicator(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                const Center(child: ClubbarLogoLoja()),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: ClubbarPageHeader(titulo: 'Frente de caixa'),
+                ),
                 if (_erroCarregamento case final erro?)
                   ListTile(
                     contentPadding: EdgeInsets.zero,

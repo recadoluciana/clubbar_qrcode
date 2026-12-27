@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/widgets/clubbar_app_bar.dart';
+
 class CaixaVendaSucesso extends StatelessWidget {
   const CaixaVendaSucesso({
     super.key,
@@ -22,6 +24,7 @@ class CaixaVendaSucesso extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const Center(child: ClubbarLogoLoja()),
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),

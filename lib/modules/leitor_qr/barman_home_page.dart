@@ -287,6 +287,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
 
   Widget _conteudo() {
     final cores = Theme.of(context).colorScheme;
+    final motoboy = cargoUsuario == 'MOTOBOY';
     if (carregando) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -338,23 +339,13 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
       onRefresh: _atualizarTela,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 450),
             child: Column(
               children: [
-                if (cargoUsuario == 'MOTOBOY') ...[
-                  Text(
-                    'Motoboy',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: cores.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                const ClubbarLogoLoja(),
 
                 Text(
                   'Olá, $nomeUsuario',
@@ -375,20 +366,18 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
                 const SizedBox(height: 12),
 
                 Text(
-                  cargoUsuario == 'MOTOBOY'
-                      ? 'Confirmação de entregas'
-                      : 'Validação de produtos',
+                  motoboy ? 'Confirmação de entregas' : 'Validação de produtos',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16, color: Colors.black54),
                 ),
 
                 const SizedBox(height: 14),
 
-                if (cargoUsuario != 'MOTOBOY') ...[
+                if (!motoboy) ...[
                   _resumoProdutos(),
                   const SizedBox(height: 16),
                 ],
-                if (cargoUsuario == 'MOTOBOY') ...[
+                if (motoboy) ...[
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -417,7 +406,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
                     onPressed: abrirLeitorQr,
                     icon: const Icon(Icons.qr_code_scanner),
                     label: Text(
-                      cargoUsuario == 'MOTOBOY'
+                      motoboy
                           ? 'Ler QR Code de entrega'
                           : 'Ler QR Code do Produto',
                       style: const TextStyle(
@@ -440,7 +429,11 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     return Scaffold(
       backgroundColor: Colors.white,
 
-      appBar: ClubbarAppBar(mostrarSair: true, onSair: sair),
+      appBar: ClubbarAppBar(
+        mostrarSair: true,
+        mostrarCargo: true,
+        onSair: sair,
+      ),
 
       body: _conteudo(),
     );

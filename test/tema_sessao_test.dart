@@ -97,7 +97,7 @@ void main() {
     testWidgets('Barra branca e coruja de $cargo na sessão', (tester) async {
       configurarSessaoVazia(tester);
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(360, 640);
+      tester.view.physicalSize = const Size(320, 640);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
 
@@ -136,9 +136,12 @@ void main() {
           AssetImage('assets/images/coruja_${cargo.toLowerCase()}.png'),
         ),
       );
-      final logoDaLoja = find.descendant(
+      final cargoNaBarra = find.descendant(
         of: barra,
-        matching: find.image(NetworkImage(ApiConfig.buildUrl(caminhoLogo))),
+        matching: find.text(opcao),
+      );
+      final logoDaLoja = find.image(
+        NetworkImage(ApiConfig.buildUrl(caminhoLogo)),
       );
 
       void verificarBarraDoCargo() {
@@ -146,31 +149,34 @@ void main() {
         expect(tester.widget<Material>(materialDaBarra).color, Colors.white);
         final appBar = tester.widget<AppBar>(barra);
         expect(appBar.foregroundColor, cor);
-        expect(
-          (appBar.shape! as RoundedRectangleBorder).side,
-          BorderSide(color: cor, width: 2),
-        );
+        expect(appBar.shape, isNull);
         expect(coruja, findsOneWidget);
         expect(tester.getSize(coruja).height, 76);
+        expect(cargoNaBarra, findsOneWidget);
+        expect(find.text(opcao), findsOneWidget);
+        expect(
+          tester.getRect(coruja).right,
+          lessThan(tester.getRect(cargoNaBarra).left),
+        );
+        expect(
+          tester.getRect(cargoNaBarra).right,
+          lessThanOrEqualTo(tester.getRect(find.byTooltip('Sair')).left),
+        );
         expect(logoDaLoja, findsOneWidget);
         expect(tester.widget<Image>(logoDaLoja).semanticLabel, 'Oh! Madalena');
-        final centroDaBarra = tester.getCenter(barra).dx;
-        expect(tester.getCenter(coruja).dx, lessThan(centroDaBarra));
-        expect(tester.getCenter(logoDaLoja).dx, greaterThan(centroDaBarra));
+        expect(tester.getSize(logoDaLoja), const Size(248, 128));
         expect(
-          tester.getRect(logoDaLoja).right,
-          lessThanOrEqualTo(tester.getRect(find.byTooltip('Sair')).left),
+          tester.getRect(logoDaLoja).top,
+          greaterThanOrEqualTo(tester.getRect(barra).bottom + 16),
         );
         expect(find.text('Clubbar X'), findsNothing);
         expect(find.text('Barman/Waiter'), findsNothing);
-        final corpo = tester.widget<Scaffold>(find.byType(Scaffold)).body!;
-        expect(
-          find.descendant(
-            of: find.byWidget(corpo),
-            matching: find.text('Oh! Madalena'),
-          ),
-          findsNothing,
-        );
+        if (cargo != 'CASHIER') {
+          expect(
+            tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar,
+            isNull,
+          );
+        }
       }
 
       await http.runWithClient(() async {
@@ -284,12 +290,10 @@ void main() {
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
         expect(find.text('Olá, Barman'), findsOneWidget);
+        expect(find.text('Loja de teste'), findsOneWidget);
         expect(
-          find.descendant(
-            of: find.byType(AppBar),
-            matching: find.text('Loja de teste'),
-          ),
-          findsOneWidget,
+          tester.getRect(find.text('Loja de teste')).top,
+          greaterThan(tester.getRect(find.byType(AppBar)).bottom),
         );
       }, () => client);
     },

@@ -63,26 +63,18 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
 
       appBar: const ClubbarAppBar(
         mostrarSair: true,
+        mostrarCargo: true,
         onSair: StorageService.clearToken,
       ),
 
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 450),
             child: Column(
               children: [
-                Text(
-                  'Ticketman',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-
-                const SizedBox(height: 28),
+                const ClubbarLogoLoja(),
 
                 Text(
                   'Olá, $nomeUsuario',

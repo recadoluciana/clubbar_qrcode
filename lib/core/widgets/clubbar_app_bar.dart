@@ -8,6 +8,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final bool mostrarVoltar;
   final bool mostrarSair;
+  final bool mostrarCargo;
   final VoidCallback? onVoltar;
   final VoidCallback? onSair;
   final List<Widget>? actions;
@@ -16,6 +17,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.mostrarVoltar = false,
     this.mostrarSair = false,
+    this.mostrarCargo = false,
     this.onVoltar,
     this.onSair,
     this.actions,
@@ -29,14 +31,27 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     final tema = Theme.of(context);
     final marca = tema.extension<MarcaOperacional>();
     final corCargo = tema.colorScheme.primary;
+    final coruja = Image.asset(
+      marca?.coruja ?? 'assets/images/coruja.png',
+      width: _tamanhoCoruja,
+      height: _tamanhoCoruja,
+      excludeFromSemantics: true,
+      fit: BoxFit.contain,
+    );
+    final nomeCargo = mostrarCargo ? marca?.cargo.nome : null;
+
     return AppBar(
       elevation: 0,
       backgroundColor: Colors.white,
       foregroundColor: corCargo,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-        side: BorderSide(color: corCargo, width: 2),
-      ),
+      shape: mostrarCargo
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(16),
+              ),
+              side: BorderSide(color: corCargo, width: 2),
+            ),
       centerTitle: false,
       toolbarHeight: _altura,
       automaticallyImplyLeading: false,
@@ -54,20 +69,35 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      title: Image.asset(
-        marca?.coruja ?? 'assets/images/coruja.png',
-        width: _tamanhoCoruja,
-        height: _tamanhoCoruja,
-        excludeFromSemantics: true,
-        fit: BoxFit.contain,
-      ),
+      title: nomeCargo == null
+          ? coruja
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                coruja,
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    nomeCargo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: corCargo,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
 
       actions: [
-        if (actions != null) ...actions!,
-        if (marca != null)
-          Padding(
+        ...?actions,
+        if (!mostrarCargo && marca != null)
+          ClubbarLogoLoja(
+            largura: 88,
+            altura: 56,
             padding: EdgeInsets.only(right: mostrarSair ? 6 : 16),
-            child: _IdentidadeLoja(marca: marca),
           ),
 
         if (mostrarSair)
@@ -84,34 +114,44 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _IdentidadeLoja extends StatelessWidget {
-  const _IdentidadeLoja({required this.marca});
+class ClubbarLogoLoja extends StatelessWidget {
+  const ClubbarLogoLoja({
+    super.key,
+    this.largura = 248,
+    this.altura = 128,
+    this.padding = const EdgeInsets.only(bottom: 16),
+  });
 
-  final MarcaOperacional marca;
+  final double largura;
+  final double altura;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    final nome = marca.nomeLoja ?? '';
-    final url = marca.logoLoja ?? '';
-    final nomeSemImagem = Text(
-      nome,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-    );
+    final marca = Theme.of(context).extension<MarcaOperacional>();
+    final nome = marca?.nomeLoja ?? '';
+    final url = marca?.logoLoja ?? '';
     if (nome.isEmpty && url.isEmpty) return const SizedBox.shrink();
 
-    return SizedBox(
-      width: 88,
-      height: 56,
-      child: Center(
+    final nomeSemImagem = Center(
+      child: Text(
+        nome,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+    );
+
+    return Padding(
+      padding: padding,
+      child: SizedBox(
+        width: largura,
+        height: altura,
         child: url.isEmpty
             ? nomeSemImagem
             : Image.network(
                 url,
-                width: 88,
-                height: 56,
                 fit: BoxFit.contain,
                 semanticLabel: nome.isEmpty ? 'Logo do estabelecimento' : nome,
                 errorBuilder: (_, _, _) => nomeSemImagem,
