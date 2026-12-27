@@ -9,6 +9,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
+import 'caixa_venda_sucesso.dart';
 
 class CaixaPage extends StatefulWidget {
   const CaixaPage({super.key});
@@ -36,6 +37,11 @@ class _CaixaPageState extends State<CaixaPage> {
   bool _consultando = false;
   int _consultasLocais = 0;
   Timer? _timer;
+  final _segundosRestantes = ValueNotifier<int?>(null);
+  int? _segundosNaResposta;
+  int _tickDaResposta = 0;
+  bool _consultouAoVencer = false;
+  int? _ultimaVendaVista;
 
   Future<dynamic> _corpo(Future<http.Response> pedido) async {
     final resposta = await pedido;
@@ -55,6 +61,11 @@ class _CaixaPageState extends State<CaixaPage> {
 
   String get _status => _pagamento['status']?.toString() ?? '';
   bool get _pendente => _valoresPendentes.contains(_status);
+  int? get _checkoutId => (_pagamento['id'] as num?)?.toInt();
+  bool get _mostrarSucesso =>
+      _status == 'PAGO' &&
+      _pagamento['venda_id'] != null &&
+      _checkoutId != _ultimaVendaVista;
   List<Map> get _itens =>
       (_carrinho['itens'] as List? ?? []).whereType<Map>().toList();
   double get _total => double.tryParse('${_carrinho['total']}') ?? 0;
@@ -63,33 +74,62 @@ class _CaixaPageState extends State<CaixaPage> {
   void initState() {
     super.initState();
     unawaited(_executar(_carregar));
-    _timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!_ocupado && _pendente) unawaited(_atualizarPagamento());
-    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _segundosRestantes.dispose();
     super.dispose();
+  }
+
+  void _receberPagamento(Map<String, dynamic> pagamento) {
+    final mudouCheckout = pagamento['id'] != _checkoutId;
+    _pagamento = pagamento;
+    if (mudouCheckout || !_pendente) {
+      _timer?.cancel();
+      _timer = null;
+      _consultasLocais = 0;
+      _consultouAoVencer = false;
+      _segundosNaResposta = null;
+      _segundosRestantes.value = null;
+    }
+    if (!_pendente) return;
+    final segundos = (pagamento['segundos_restantes'] as num?)?.toInt();
+    if (segundos != null) {
+      _segundosNaResposta = segundos;
+      _tickDaResposta = _timer?.tick ?? 0;
+      _segundosRestantes.value = segundos;
+    }
+    _timer ??= Timer.periodic(const Duration(seconds: 1), _atualizarRelogio);
+  }
+
+  void _atualizarRelogio(Timer timer) {
+    if (_segundosNaResposta case final segundos?) {
+      _segundosRestantes.value = (segundos - (timer.tick - _tickDaResposta))
+          .clamp(0, segundos)
+          .toInt();
+    }
+    if (_ocupado || _consultando) return;
+    final venceu = _segundosRestantes.value == 0 && !_consultouAoVencer;
+    if (venceu || timer.tick % 4 == 0) {
+      if (venceu) _consultouAoVencer = true;
+      unawaited(_atualizarPagamento(conferirNaPoint: venceu));
+    }
   }
 
   Future<void> _carregar() async {
     try {
       final loja = await _get('/caixa/contexto');
       final pagamento = await _get('/caixa/checkout/point/ultimo');
-      final carrinho = await _get('/caixa/carrinho');
-      final produtos = await _corpo(ApiService.get('/caixa/produtos')) as List;
+      final ultimaVendaVista = await StorageService.getUltimaVendaCaixaVista();
       if (!mounted) return;
       setState(() {
         _loja = loja;
-        _carrinho = carrinho;
-        _pagamento = pagamento;
-        _produtos = produtos
-            .map((p) => Map<String, dynamic>.from(p as Map))
-            .toList();
-        _erroCarregamento = null;
+        _ultimaVendaVista = ultimaVendaVista;
+        _receberPagamento(pagamento);
       });
+      await _carregarPedidoECatalogo();
     } catch (erro) {
       if (!mounted) return;
       setState(() {
@@ -98,6 +138,36 @@ class _CaixaPageState extends State<CaixaPage> {
             ? 'Não foi possível carregar a Frente de Caixa.'
             : ApiService().mensagemErroAmigavel(erro);
       });
+    }
+  }
+
+  Future<void> _carregarPedidoECatalogo() async {
+    final carrinho = await _get('/caixa/carrinho');
+    final produtos = await _corpo(ApiService.get('/caixa/produtos')) as List;
+    if (!mounted) return;
+    setState(() {
+      _carrinho = carrinho;
+      _produtos = produtos
+          .map((p) => Map<String, dynamic>.from(p as Map))
+          .toList();
+      _erroCarregamento = null;
+    });
+  }
+
+  Future<void> _aplicarResultado(Map<String, dynamic> pagamento) async {
+    if (!mounted) return;
+    setState(() => _receberPagamento(pagamento));
+    if (!_pendente) {
+      try {
+        await _carregarPedidoECatalogo();
+      } catch (erro) {
+        if (mounted) {
+          setState(
+            () => _erroCarregamento = ApiService().mensagemErroAmigavel(erro),
+          );
+        }
+        rethrow;
+      }
     }
   }
 
@@ -114,28 +184,28 @@ class _CaixaPageState extends State<CaixaPage> {
     }
   }
 
-  Future<void> _atualizarPagamento() async {
-    if (_consultando) return;
+  Future<void> _atualizarPagamento({bool conferirNaPoint = false}) async {
+    if (_consultando || !_pendente) return;
     _consultando = true;
     try {
-      final id = _pagamento['id'];
+      final id = _checkoutId;
       var pagamento = await _get('/caixa/checkout/point/ultimo');
-      if (!mounted || _ocupado || _pagamento['id'] != id) return;
+      if (!mounted || _ocupado || _checkoutId != id) return;
       if (pagamento['id'] != id) {
         await _executar(_carregar);
         return;
       }
       if (_valoresPendentes.contains(pagamento['status']) &&
-          ++_consultasLocais >= 4) {
-        // O webhook atualiza o estado local. Consulte a Point se ele atrasar.
+          (conferirNaPoint || ++_consultasLocais >= 4)) {
+        // O resultado do webhook é consultado com mais frequência que a Point.
         _consultasLocais = 0;
         pagamento = await _get('/caixa/checkout/point/$id');
-        if (!mounted || _ocupado || _pagamento['id'] != id) return;
+        if (!mounted || _ocupado || _checkoutId != id) return;
       }
       if (!_valoresPendentes.contains(pagamento['status'])) {
-        await _executar(_carregar);
+        await _executar(() => _aplicarResultado(pagamento));
       } else {
-        setState(() => _pagamento = pagamento);
+        setState(() => _receberPagamento(pagamento));
       }
     } catch (_) {
       // A consulta manual continua disponível se a conexão cair.
@@ -184,23 +254,36 @@ class _CaixaPageState extends State<CaixaPage> {
         if (mounted) await _carregar();
         rethrow;
       }
-      if (!mounted) return;
-      _consultasLocais = 0;
-      setState(() => _pagamento = Map<String, dynamic>.from(pagamento));
-      if (!_pendente) await _carregar();
+      await _aplicarResultado(Map<String, dynamic>.from(pagamento));
     });
   }
 
-  Future<void> _consultarNaPoint() => _executar(() async {
-    final pagamento = await _get('/caixa/checkout/point/${_pagamento['id']}');
-    if (!mounted) return;
-    setState(() => _pagamento = pagamento);
-    if (!_pendente) await _carregar();
-  });
+  Future<void> _consultarNaPoint() async {
+    if (_consultando || _ocupado) return;
+    final id = _checkoutId;
+    await _executar(() async {
+      final pagamento = await _get('/caixa/checkout/point/$id');
+      await _aplicarResultado(pagamento);
+    });
+  }
+
+  Future<void> _iniciarOutraVenda() async {
+    final id = _checkoutId;
+    if (_ocupado || !_mostrarSucesso || id == null) return;
+    await _executar(() async {
+      await StorageService.saveUltimaVendaCaixaVista(id);
+      if (!mounted) return;
+      setState(() {
+        _ultimaVendaVista = id;
+        _busca = '';
+      });
+      await _carregar();
+    });
+  }
 
   Widget _statusPagamento() {
     final mensagem = switch (_status) {
-      'PAGO' => 'Pagamento aprovado. Venda #${_pagamento['venda_id']}.',
+      'PAGO' => 'Pagamento aprovado.',
       'RECUSADO' =>
         'Pagamento recusado. Confira a Point antes de cobrar novamente.',
       'CANCELADO' =>
@@ -221,7 +304,35 @@ class _CaixaPageState extends State<CaixaPage> {
             if (_pagamento['meio'] == 'PIX' &&
                 (_status == 'PAGAR_NO_TERMINAL' || _status == 'PENDENTE'))
               const Text('Use o QR Code desta cobrança exibido na Point.'),
-            if (_pendente)
+            if (_pendente) ...[
+              ValueListenableBuilder<int?>(
+                valueListenable: _segundosRestantes,
+                builder: (context, segundos, _) {
+                  if (segundos == null) return const SizedBox.shrink();
+                  final minutos = (segundos ~/ 60).toString().padLeft(2, '0');
+                  final segundosDoMinuto = (segundos % 60).toString().padLeft(
+                    2,
+                    '0',
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.timer_outlined, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            segundos == 0
+                                ? 'Conferindo o resultado na Point…'
+                                : 'Tempo para pagar · $minutos:$segundosDoMinuto',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               Wrap(
                 spacing: 8,
                 children: [
@@ -237,6 +348,7 @@ class _CaixaPageState extends State<CaixaPage> {
                     ),
                 ],
               ),
+            ],
           ],
         ),
       ),
@@ -245,6 +357,38 @@ class _CaixaPageState extends State<CaixaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appBar = ClubbarAppBar(
+      mostrarSair: true,
+      onSair: _ocupado ? null : () => StorageService.clearToken(),
+      actions: [
+        IconButton(
+          tooltip: 'Atualizar',
+          onPressed: _ocupado ? null : () => _executar(_carregar),
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    );
+
+    if (_mostrarSucesso) {
+      return Scaffold(
+        appBar: appBar,
+        body: CaixaVendaSucesso(
+          loja: _loja['nmloja']?.toString() ?? '',
+          vendaId: _pagamento['venda_id'].toString(),
+          valor: double.tryParse('${_pagamento['valor']}'),
+          itens: (_pagamento['itens'] as List? ?? []).whereType<Map>().toList(),
+        ),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.all(12),
+          child: FilledButton.icon(
+            onPressed: _ocupado ? null : _iniciarOutraVenda,
+            icon: const Icon(Icons.add_shopping_cart),
+            label: const Text('Iniciar outra venda'),
+          ),
+        ),
+      );
+    }
+
     final produtos = _produtos.where(
       (p) => '${p['nome']}'.toLowerCase().contains(_busca),
     );
@@ -252,17 +396,7 @@ class _CaixaPageState extends State<CaixaPage> {
     final podeCobrar =
         podeEditar && _total > 0 && _loja['point_habilitada'] == true;
     return Scaffold(
-      appBar: ClubbarAppBar(
-        mostrarSair: true,
-        onSair: _ocupado ? null : () => StorageService.clearToken(),
-        actions: [
-          IconButton(
-            tooltip: 'Atualizar',
-            onPressed: _ocupado ? null : () => _executar(_carregar),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: appBar,
       body: Column(
         children: [
           if (_ocupado) const LinearProgressIndicator(),
@@ -284,7 +418,7 @@ class _CaixaPageState extends State<CaixaPage> {
                       child: const Text('Tentar novamente'),
                     ),
                   ),
-                if (_status.isNotEmpty) _statusPagamento(),
+                if (_status.isNotEmpty && _status != 'PAGO') _statusPagamento(),
                 if (_loja.isNotEmpty && _loja['point_habilitada'] != true)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -294,7 +428,7 @@ class _CaixaPageState extends State<CaixaPage> {
                       _ when _loja['terminal_vinculado'] == true =>
                         'Cobranças pela Point estão desativadas neste ambiente.',
                       _ =>
-                        'Vincule a Point da loja em Recebimentos no Partner.',
+                        'Vincule a Point no menu Frente de caixa da loja, no Partner.',
                     }),
                   ),
                 if (_itens.isNotEmpty) ...[

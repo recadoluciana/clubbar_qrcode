@@ -18,6 +18,7 @@ class StorageService {
 
   static const String _nomeUsuarioKey = 'nome_usuario';
   static const String _nomeOrganizacaoKey = 'nome_organizacao';
+  static const String _ultimaVendaCaixaVistaKey = 'ultima_venda_caixa_vista';
 
   // NOVOS
   static const String _cargoKey = 'dscargo';
@@ -58,6 +59,16 @@ class StorageService {
   static Future<int?> getLojaId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getInt(_lojaIdKey);
+  }
+
+  static Future<int?> getUltimaVendaCaixaVista() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_ultimaVendaCaixaVistaKey);
+  }
+
+  static Future<void> saveUltimaVendaCaixaVista(int checkoutId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_ultimaVendaCaixaVistaKey, checkoutId);
   }
 
   static Future<void> clearLojaId() async {
