@@ -34,6 +34,7 @@ class _CaixaPageState extends State<CaixaPage> {
   String? _erroCarregamento;
   bool _ocupado = true;
   bool _consultando = false;
+  int _consultasLocais = 0;
   Timer? _timer;
 
   Future<dynamic> _corpo(Future<http.Response> pedido) async {
@@ -117,8 +118,20 @@ class _CaixaPageState extends State<CaixaPage> {
     if (_consultando) return;
     _consultando = true;
     try {
-      final pagamento = await _get('/caixa/checkout/point/ultimo');
-      if (!mounted || _ocupado || pagamento['id'] != _pagamento['id']) return;
+      final id = _pagamento['id'];
+      var pagamento = await _get('/caixa/checkout/point/ultimo');
+      if (!mounted || _ocupado || _pagamento['id'] != id) return;
+      if (pagamento['id'] != id) {
+        await _executar(_carregar);
+        return;
+      }
+      if (_valoresPendentes.contains(pagamento['status']) &&
+          ++_consultasLocais >= 4) {
+        // O webhook atualiza o estado local. Consulte a Point se ele atrasar.
+        _consultasLocais = 0;
+        pagamento = await _get('/caixa/checkout/point/$id');
+        if (!mounted || _ocupado || _pagamento['id'] != id) return;
+      }
       if (!_valoresPendentes.contains(pagamento['status'])) {
         await _executar(_carregar);
       } else {
@@ -153,18 +166,30 @@ class _CaixaPageState extends State<CaixaPage> {
     if (mounted) setState(() => _carrinho = carrinho);
   });
 
-  Future<void> _cobrar() => _executar(() async {
-    final pagamento =
-        await _corpo(
-              ApiService.post('/caixa/checkout/point', {
-                'valor': _total.toStringAsFixed(2),
-              }),
-            )
-            as Map;
-    if (!mounted) return;
-    setState(() => _pagamento = Map<String, dynamic>.from(pagamento));
-    if (!_pendente) await _carregar();
-  });
+  Future<void> _cobrar({bool pix = false}) async {
+    if (_ocupado) return;
+    await _executar(() async {
+      Map pagamento;
+      try {
+        pagamento =
+            await _corpo(
+                  ApiService.post('/caixa/checkout/point', {
+                    'valor': _total.toStringAsFixed(2),
+                    if (pix) 'meio': 'PIX',
+                  }),
+                )
+                as Map;
+      } catch (_) {
+        // O envio pode ter chegado à Point mesmo sem resposta no navegador.
+        if (mounted) await _carregar();
+        rethrow;
+      }
+      if (!mounted) return;
+      _consultasLocais = 0;
+      setState(() => _pagamento = Map<String, dynamic>.from(pagamento));
+      if (!_pendente) await _carregar();
+    });
+  }
 
   Future<void> _consultarNaPoint() => _executar(() async {
     final pagamento = await _get('/caixa/checkout/point/${_pagamento['id']}');
@@ -193,6 +218,9 @@ class _CaixaPageState extends State<CaixaPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(mensagem, style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (_pagamento['meio'] == 'PIX' &&
+                (_status == 'PAGAR_NO_TERMINAL' || _status == 'PENDENTE'))
+              const Text('Use o QR Code desta cobrança exibido na Point.'),
             if (_pendente)
               Wrap(
                 spacing: 8,
@@ -221,6 +249,8 @@ class _CaixaPageState extends State<CaixaPage> {
       (p) => '${p['nome']}'.toLowerCase().contains(_busca),
     );
     final podeEditar = !_ocupado && !_pendente && _erroCarregamento == null;
+    final podeCobrar =
+        podeEditar && _total > 0 && _loja['point_habilitada'] == true;
     return Scaffold(
       appBar: ClubbarAppBar(
         mostrarSair: true,
@@ -353,13 +383,22 @@ class _CaixaPageState extends State<CaixaPage> {
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(12),
-        child: FilledButton.icon(
-          onPressed:
-              podeEditar && _total > 0 && _loja['point_habilitada'] == true
-              ? _cobrar
-              : null,
-          icon: const Icon(Icons.point_of_sale),
-          label: Text('Cobrar na Point · ${_moeda.format(_total)}'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton.icon(
+              onPressed: podeCobrar ? _cobrar : null,
+              icon: const Icon(Icons.point_of_sale),
+              label: Text('Cobrar na Point · ${_moeda.format(_total)}'),
+            ),
+            if (_loja['point_pix_disponivel'] == true)
+              OutlinedButton.icon(
+                onPressed: podeCobrar ? () => _cobrar(pix: true) : null,
+                icon: const Icon(Icons.pix),
+                label: const Text('Pix na Point'),
+              ),
+          ],
         ),
       ),
     );
