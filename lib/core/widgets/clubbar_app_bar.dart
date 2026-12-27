@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../config/api_config.dart';
+
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String titulo;
   final bool centralizarTitulo;
@@ -11,7 +13,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const ClubbarAppBar({
     super.key,
-    this.titulo = 'Clubbar QR Code',
+    this.titulo = ApiConfig.nomeApp,
     this.centralizarTitulo = true,
     this.mostrarVoltar = false,
     this.mostrarSair = false,

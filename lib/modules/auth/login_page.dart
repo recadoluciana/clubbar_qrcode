@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/api_config.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/cargo_operacional.dart';
 import '../../core/theme/clubbar_colors.dart';
@@ -61,19 +62,19 @@ class _LoginPageState extends State<LoginPage> {
       appBar: AppBar(
         toolbarHeight: 60,
         title: const ColorFiltered(
-          // A versão do Client para fundo claro vira uma marca preta
-          // sobre o próprio fundo da barra. Os pixels claros ficam transparentes.
+          // Aplica o cinza da barra sob a arte. O fundo da imagem tem
+          // mais azul que vermelho, ao contrário da coruja e do lettering.
           colorFilter: ColorFilter.matrix(<double>[
-            0, 0, 0, 0, 0, // Vermelho
-            0, 0, 0, 0, 0, // Verde
-            0, 0, 0, 0, 0, // Azul
-            -1.05, 0, 0, 1, 0, // Opacidade
+            1, 0, 0, 0, 0, // Vermelho
+            0, 1, 0, 0, 0, // Verde
+            0, 0, 1, 0, 0, // Azul
+            20, 0, -20, 1, 0, // Opacidade
           ]),
           child: Image(
-            image: AssetImage('assets/images/clubbar_topbar.png'),
+            image: AssetImage('assets/images/clubbar_x_topbar.png'),
             height: 58,
             fit: BoxFit.contain,
-            semanticLabel: 'Clubbar',
+            semanticLabel: ApiConfig.nomeApp,
           ),
         ),
       ),
