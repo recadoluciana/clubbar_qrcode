@@ -93,10 +93,12 @@ void main() {
 
   for (final MapEntry(key: cargo, value: (opcao, titulo, cor))
       in perfis.entries) {
-    testWidgets('Aplica a cor de $cargo ao entrar e restaurar a sessão', (
-      tester,
-    ) async {
+    testWidgets('Barra branca e coruja de $cargo na sessão', (tester) async {
       configurarSessaoVazia(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
 
       final client = MockClient((request) async {
         final corpo = switch (request.url.path) {
@@ -119,9 +121,29 @@ void main() {
 
       Color corAtual(Finder tela) =>
           Theme.of(tester.element(tela)).colorScheme.primary;
+      final barra = find.byType(AppBar);
       final materialDaBarra = find
-          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .descendant(of: barra, matching: find.byType(Material))
           .first;
+      final coruja = find.descendant(
+        of: barra,
+        matching: find.image(
+          AssetImage('assets/images/coruja_${cargo.toLowerCase()}.png'),
+        ),
+      );
+
+      void verificarBarraDoCargo() {
+        expect(tester.getSize(barra).height, 180);
+        expect(tester.widget<Material>(materialDaBarra).color, Colors.white);
+        final appBar = tester.widget<AppBar>(barra);
+        expect(appBar.foregroundColor, cor);
+        expect(
+          (appBar.shape! as RoundedRectangleBorder).side,
+          BorderSide(color: cor, width: 2),
+        );
+        expect(coruja, findsOneWidget);
+        expect(tester.getSize(coruja).height, greaterThanOrEqualTo(120));
+      }
 
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
@@ -151,21 +173,13 @@ void main() {
         final tela = find.text(titulo);
         expect(tela, findsOneWidget);
         expect(corAtual(tela), cor);
-        expect(tester.widget<Material>(materialDaBarra).color, cor);
-        final coruja = find.descendant(
-          of: find.byType(AppBar),
-          matching: find.image(
-            AssetImage('assets/images/coruja_${cargo.toLowerCase()}.png'),
-          ),
-        );
-        expect(coruja, findsOneWidget);
+        verificarBarraDoCargo();
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
         expect(corAtual(tela), cor);
-        expect(tester.widget<Material>(materialDaBarra).color, cor);
-        expect(coruja, findsOneWidget);
+        verificarBarraDoCargo();
 
         await StorageService.clearToken();
         await tester.pumpAndSettle();
