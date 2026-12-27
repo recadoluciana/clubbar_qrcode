@@ -8,6 +8,7 @@ import '../../core/services/cargo_operacional.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
+import '../../core/widgets/clubbar_painel_operacional.dart';
 import 'entregas_pendentes_page.dart';
 import 'leitor_qr_retirada_page.dart';
 import 'produtos_em_producao_page.dart';
@@ -22,7 +23,6 @@ class BarmanHomePage extends StatefulWidget {
 }
 
 class _BarmanHomePageState extends State<BarmanHomePage> {
-  static const _fundoBar = Color(0xFFF7F4F0);
   static const _textoBar = Color(0xFF282019);
 
   bool get _fazEntregas => cargoUsuario == CargoOperacional.motoboy;
@@ -315,170 +315,45 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     );
   }
 
-  Widget _boasVindasBar() {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE9DFD4)),
-      ),
+  Widget _pedidosBar() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(
-            child: ClubbarLogoLoja(
-              altura: 88,
-              padding: EdgeInsets.symmetric(vertical: 6),
-            ),
-          ),
-          DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFFDF3E7), Color(0xFFF6E7D7)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: Border(top: BorderSide(color: Color(0xFFF0E4D7))),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(19, 15, 19, 17),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Olá, $nomeUsuario',
-                    style: const TextStyle(
-                      color: _textoBar,
-                      fontSize: 23,
-                      height: 1.18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        color: Color(0xFF775640),
-                        size: 16,
-                      ),
-                      const SizedBox(width: 7),
-                      Flexible(
-                        child: Text(
-                          dataHoraAtual,
-                          style: const TextStyle(
-                            color: Color(0xFF59493F),
-                            fontSize: 13,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          Semantics(
+            header: true,
+            child: const Text(
+              'Pedidos do bar',
+              style: TextStyle(
+                color: _textoBar,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
+          const SizedBox(height: 10),
+          _resumoProdutos(),
         ],
       ),
     );
   }
 
-  Widget _painelBar() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _boasVindasBar(),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          onPressed: abrirLeitorQr,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(58),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
+  Widget _atalhoEntregas() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: OutlinedButton.icon(
+        onPressed: abrirEntregasPendentes,
+        icon: const Icon(Icons.delivery_dining_rounded),
+        label: const Text('Entregas pendentes'),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
-          icon: const Icon(Icons.qr_code_scanner_rounded),
-          label: const Text('Ler QR Code do Produto'),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 24),
-        Semantics(
-          header: true,
-          child: const Text(
-            'Pedidos do bar',
-            style: TextStyle(
-              color: _textoBar,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        _resumoProdutos(),
-      ],
-    );
-  }
-
-  Widget _painelEntregas() {
-    final cores = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        const ClubbarLogoLoja(),
-        Text(
-          'Olá, $nomeUsuario',
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          dataHoraAtual,
-          style: const TextStyle(fontSize: 16, color: Colors.black87),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Confirmação de entregas',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: Colors.black54),
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: OutlinedButton.icon(
-            onPressed: abrirEntregasPendentes,
-            icon: const Icon(Icons.delivery_dining_rounded),
-            label: const Text(
-              'Entregas pendentes',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: cores.primary, width: 1.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          height: 54,
-          child: ElevatedButton.icon(
-            onPressed: abrirLeitorQr,
-            icon: const Icon(Icons.qr_code_scanner),
-            label: const Text(
-              'Ler QR Code de entrega',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -530,18 +405,17 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
       );
     }
 
-    final margem = _fazEntregas ? 24.0 : 20.0;
     return RefreshIndicator(
       onRefresh: _atualizarTela,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(margem, 16, margem, 28),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: _fazEntregas ? 450 : 510),
-            child: _fazEntregas ? _painelEntregas() : _painelBar(),
-          ),
-        ),
+      child: ClubbarPainelOperacional(
+        nomeUsuario: nomeUsuario,
+        dataHora: dataHoraAtual,
+        acaoPrincipal: _fazEntregas
+            ? 'Ler QR Code de entrega'
+            : 'Ler QR Code do Produto',
+        iconePrincipal: Icons.qr_code_scanner_rounded,
+        onAcaoPrincipal: abrirLeitorQr,
+        complemento: _fazEntregas ? _atalhoEntregas() : _pedidosBar(),
       ),
     );
   }
@@ -549,7 +423,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _fazEntregas ? Colors.white : _fundoBar,
+      backgroundColor: ClubbarPainelOperacional.corDeFundo(context),
 
       appBar: ClubbarAppBar(
         mostrarSair: true,
