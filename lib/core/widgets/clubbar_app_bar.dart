@@ -4,6 +4,9 @@ import '../config/api_config.dart';
 import '../theme/app_theme.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
+  static const double _altura = 180;
+  static const double _tamanhoCoruja = 132;
+
   final String titulo;
   final bool centralizarTitulo;
   final bool mostrarVoltar;
@@ -24,15 +27,23 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(60);
+  Size get preferredSize => const Size.fromHeight(_altura);
 
   @override
   Widget build(BuildContext context) {
-    final marca = Theme.of(context).extension<MarcaOperacional>();
+    final tema = Theme.of(context);
+    final marca = tema.extension<MarcaOperacional>();
+    final corCargo = tema.colorScheme.primary;
     return AppBar(
       elevation: 0,
+      backgroundColor: Colors.white,
+      foregroundColor: corCargo,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+        side: BorderSide(color: corCargo, width: 2),
+      ),
       centerTitle: centralizarTitulo,
-      toolbarHeight: 60,
+      toolbarHeight: _altura,
       automaticallyImplyLeading: false,
       titleSpacing: centralizarTitulo ? 8 : 16,
 
@@ -48,30 +59,36 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(
-            marca?.coruja ?? 'assets/images/coruja.png',
-            width: marca == null ? 29 : 44,
-            height: marca == null ? 33 : 44,
-            excludeFromSemantics: true,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
+      title: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: centralizarTitulo
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: Image.asset(
+                marca?.coruja ?? 'assets/images/coruja.png',
+                width: _tamanhoCoruja,
+                height: _tamanhoCoruja,
+                excludeFromSemantics: true,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
               titulo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 17,
+                fontSize: 20,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.2,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
 
       actions: [
