@@ -11,11 +11,12 @@ class AppTheme {
       CargoOperacional.ticketman => const Color(0xFF6B3CB0),
       CargoOperacional.cashier => const Color(0xFFB32630),
       CargoOperacional.motoboy => const Color(0xFFAA4A09),
-      null => ClubbarColors.primaria,
+      null => ClubbarColors.amareloCerveja,
     };
-    final cores = ColorScheme.fromSeed(
-      seedColor: cor,
-    ).copyWith(primary: cor, onPrimary: Colors.white);
+    final cores = ColorScheme.fromSeed(seedColor: cor).copyWith(
+      primary: cor,
+      onPrimary: cargo == null ? Colors.black : Colors.white,
+    );
     final tipografia = ThemeData.light().typography;
     return ThemeData(
       useMaterial3: true,
@@ -30,7 +31,7 @@ class AppTheme {
 
       appBarTheme: AppBarTheme(
         backgroundColor: cargo == null ? Colors.black : cores.primary,
-        foregroundColor: cores.onPrimary,
+        foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,

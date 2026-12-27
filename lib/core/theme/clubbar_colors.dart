@@ -7,7 +7,7 @@ class ClubbarColors {
   static const Color branco = Color(0xFFFFFFFF);
 
   // Cor da tela de login, antes da identificação do cargo.
-  static const Color primaria = Color(0xFF1F8A4C);
+  static const Color amareloCerveja = Color(0xFFFFC107);
 
   static const Color fundo = Color(0xFFF6F6F6);
   static const Color fundoCard = Color(0xFFFFFFFF);

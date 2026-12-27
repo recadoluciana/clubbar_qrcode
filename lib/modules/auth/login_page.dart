@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services/auth_service.dart';
+import '../../core/services/cargo_operacional.dart';
 import '../../core/theme/clubbar_colors.dart';
-import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 
 class LoginPage extends StatefulWidget {
@@ -15,6 +15,8 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _email = TextEditingController();
   final _senha = TextEditingController();
+  CargoOperacional? _cargoSelecionado;
+  String? _erro;
   bool _carregando = false;
   bool _mostrarSenha = false;
 
@@ -26,20 +28,23 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _entrar() async {
+    final cargo = _cargoSelecionado;
+    if (cargo == null || _carregando) return;
     final email = _email.text.trim();
     final senha = _senha.text;
     if (email.isEmpty || senha.isEmpty) {
-      AppSnackBar.erro(context, 'Informe e-mail e senha.');
+      setState(() => _erro = 'Informe e-mail e senha.');
       return;
     }
 
-    setState(() => _carregando = true);
+    setState(() {
+      _carregando = true;
+      _erro = null;
+    });
     try {
-      await AuthService.login(email, senha);
-    } catch (e) {
-      if (mounted) {
-        AppSnackBar.erro(context, e.toString().replaceFirst('Exception: ', ''));
-      }
+      await AuthService.login(email, senha, cargoSelecionado: cargo);
+    } on AuthException catch (erro) {
+      if (mounted) setState(() => _erro = erro.message);
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -47,9 +52,10 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: ClubbarColors.fundo,
-      appBar: const ClubbarAppBar(),
+      appBar: const ClubbarAppBar(titulo: 'Clubbar'),
       body: Align(
         alignment: Alignment.topCenter,
         child: SingleChildScrollView(
@@ -72,82 +78,103 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    size: 58,
-                    color: ClubbarColors.primaria,
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Clubbar QRCode',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 7),
-                  const Text(
-                    'Leitura de ingressos e produtos',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: ClubbarColors.textoSecundario),
-                  ),
-                  const SizedBox(height: 28),
-                  TextField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'E-mail',
-                      prefixIcon: Icon(Icons.mail_outline_rounded),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _senha,
-                    obscureText: !_mostrarSenha,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _carregando ? null : _entrar(),
-                    decoration: InputDecoration(
-                      labelText: 'Senha',
-                      prefixIcon: const Icon(Icons.lock_outline_rounded),
-                      suffixIcon: IconButton(
-                        tooltip: _mostrarSenha
-                            ? 'Ocultar senha'
-                            : 'Mostrar senha',
-                        onPressed: () =>
-                            setState(() => _mostrarSenha = !_mostrarSenha),
-                        icon: Icon(
-                          _mostrarSenha
-                              ? Icons.visibility_off
-                              : Icons.visibility,
-                        ),
+                  Center(
+                    child: CircleAvatar(
+                      radius: 32,
+                      backgroundColor: cores.primary,
+                      foregroundColor: cores.onPrimary,
+                      child: const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        size: 36,
                       ),
                     ),
                   ),
                   const SizedBox(height: 22),
-                  SizedBox(
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      onPressed: _carregando ? null : _entrar,
-                      icon: _carregando
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.login_rounded),
-                      label: Text(_carregando ? 'Entrando...' : 'Entrar'),
+                  DropdownButtonFormField<CargoOperacional>(
+                    initialValue: _cargoSelecionado,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Cargo',
+                      prefixIcon: Icon(Icons.badge_outlined),
                     ),
+                    items: [
+                      for (final cargo in CargoOperacional.values)
+                        DropdownMenuItem(
+                          value: cargo,
+                          child: Text('Sou ${cargo.nome}'),
+                        ),
+                    ],
+                    onChanged: _carregando
+                        ? null
+                        : (cargo) => setState(() {
+                            _cargoSelecionado = cargo;
+                            _erro = null;
+                          }),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Acesso exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ClubbarColors.textoSecundario,
+                  if (_cargoSelecionado != null) ...[
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _email,
+                      enabled: !_carregando,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'E-mail',
+                        prefixIcon: Icon(Icons.mail_outline_rounded),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _senha,
+                      enabled: !_carregando,
+                      obscureText: !_mostrarSenha,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _entrar(),
+                      decoration: InputDecoration(
+                        labelText: 'Senha',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded),
+                        suffixIcon: IconButton(
+                          tooltip: _mostrarSenha
+                              ? 'Ocultar senha'
+                              : 'Mostrar senha',
+                          onPressed: _carregando
+                              ? null
+                              : () => setState(
+                                  () => _mostrarSenha = !_mostrarSenha,
+                                ),
+                          icon: Icon(
+                            _mostrarSenha
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_erro case final erro?) ...[
+                      const SizedBox(height: 12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(erro, style: TextStyle(color: cores.error)),
+                      ),
+                    ],
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        onPressed: _carregando ? null : _entrar,
+                        icon: _carregando
+                            ? SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: cores.onPrimary,
+                                ),
+                              )
+                            : const Icon(Icons.login_rounded),
+                        label: Text(_carregando ? 'Entrando…' : 'Entrar'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

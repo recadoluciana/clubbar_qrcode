@@ -1,9 +1,13 @@
 enum CargoOperacional {
-  barman,
-  waiter,
-  ticketman,
-  cashier,
-  motoboy;
+  barman('Barman'),
+  waiter('Waiter'),
+  motoboy('Motoboy'),
+  ticketman('Ticketman'),
+  cashier('Cashier');
+
+  const CargoOperacional(this.nome);
+
+  final String nome;
 
   static CargoOperacional? deTexto(String? valor) =>
       switch (valor?.trim().toUpperCase()) {

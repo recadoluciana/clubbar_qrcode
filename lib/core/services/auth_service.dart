@@ -74,7 +74,11 @@ class AuthService {
     }
   }
 
-  static Future<void> login(String email, String senha) async {
+  static Future<void> login(
+    String email,
+    String senha, {
+    required CargoOperacional cargoSelecionado,
+  }) async {
     try {
       final response = await ApiService.post('/auth/loginuser', {
         'email': email,
@@ -111,9 +115,15 @@ class AuthService {
         );
       }
 
-      if (CargoOperacional.deTexto(cargo) == null) {
+      final cargoCadastrado = CargoOperacional.deTexto(cargo);
+      if (cargoCadastrado == null) {
         throw const AuthException(
           'Este aplicativo é exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
+        );
+      }
+      if (cargoCadastrado != cargoSelecionado) {
+        throw AuthException(
+          'Você possui cadastro de ${cargoCadastrado.nome} e escolheu ${cargoSelecionado.nome}.',
         );
       }
 

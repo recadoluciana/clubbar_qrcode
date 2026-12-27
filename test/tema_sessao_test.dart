@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clubbar_qrcode/core/services/cargo_operacional.dart';
 import 'package:clubbar_qrcode/core/services/storage_service.dart';
 import 'package:clubbar_qrcode/main.dart';
 import 'package:flutter/material.dart';
@@ -9,37 +10,47 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+void configurarSessaoVazia(WidgetTester tester) {
+  SharedPreferences.setMockInitialValues({});
+  const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+  final mensageiro = tester.binding.defaultBinaryMessenger;
+  String? token;
+  mensageiro.setMockMethodCallHandler(canal, (chamada) async {
+    switch (chamada.method) {
+      case 'read':
+        return token;
+      case 'write':
+        token = chamada.arguments['value'] as String;
+      case 'delete':
+        token = null;
+    }
+    return null;
+  });
+  addTearDown(() => mensageiro.setMockMethodCallHandler(canal, null));
+}
+
+Future<void> escolherCargo(WidgetTester tester, String opcao) async {
+  await tester.tap(find.byType(DropdownButtonFormField<CargoOperacional>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(opcao).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   const perfis = {
-    'BARMAN': ('Barman/Waiter', Color(0xFF795036)),
-    'WAITER': ('Barman/Waiter', Color(0xFF795036)),
-    'TICKETMAN': ('Ticketman', Color(0xFF6B3CB0)),
-    'CASHIER': ('Frente de caixa', Color(0xFFB32630)),
-    'MOTOBOY': ('Motoboy', Color(0xFFAA4A09)),
+    'BARMAN': ('Sou Barman', 'Barman/Waiter', Color(0xFF795036)),
+    'WAITER': ('Sou Waiter', 'Barman/Waiter', Color(0xFF795036)),
+    'TICKETMAN': ('Sou Ticketman', 'Ticketman', Color(0xFF6B3CB0)),
+    'CASHIER': ('Sou Cashier', 'Frente de caixa', Color(0xFFB32630)),
+    'MOTOBOY': ('Sou Motoboy', 'Motoboy', Color(0xFFAA4A09)),
   };
 
-  for (final MapEntry(key: cargo, value: (titulo, cor)) in perfis.entries) {
+  for (final MapEntry(key: cargo, value: (opcao, titulo, cor))
+      in perfis.entries) {
     testWidgets('Aplica a cor de $cargo ao entrar e restaurar a sessão', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({});
-      const canal = MethodChannel(
-        'plugins.it_nomads.com/flutter_secure_storage',
-      );
-      final mensageiro = tester.binding.defaultBinaryMessenger;
-      String? token;
-      mensageiro.setMockMethodCallHandler(canal, (chamada) async {
-        switch (chamada.method) {
-          case 'read':
-            return token;
-          case 'write':
-            token = chamada.arguments['value'] as String;
-          case 'delete':
-            token = null;
-        }
-        return null;
-      });
-      addTearDown(() => mensageiro.setMockMethodCallHandler(canal, null));
+      configurarSessaoVazia(tester);
 
       final client = MockClient((request) async {
         final corpo = switch (request.url.path) {
@@ -69,10 +80,15 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
-        final corLogin = corAtual(find.text('Entrar'));
-        expect(corLogin, isNot(cor));
+        expect(find.text('Clubbar'), findsOneWidget);
+        expect(find.text('Clubbar QRCode'), findsNothing);
+        expect(find.byType(TextField), findsNothing);
+        final corLogin = corAtual(find.text('Cargo'));
+        expect(corLogin, const Color(0xFFFFC107));
         expect(tester.widget<Material>(materialDaBarra).color, Colors.black);
 
+        await escolherCargo(tester, opcao);
+        expect(corAtual(find.text('Entrar')), corLogin);
         await tester.enterText(
           find.byType(TextField).first,
           'caixa@example.com',
@@ -93,9 +109,69 @@ void main() {
 
         await StorageService.clearToken();
         await tester.pumpAndSettle();
-        expect(corAtual(find.text('Entrar')), corLogin);
+        expect(corAtual(find.text('Cargo')), corLogin);
         expect(tester.widget<Material>(materialDaBarra).color, Colors.black);
       }, () => client);
     });
   }
+
+  testWidgets(
+    'Só informa divergência após validar a senha e exige o cargo certo',
+    (tester) async {
+      configurarSessaoVazia(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final client = MockClient((requisicao) async {
+        if (requisicao.url.path == '/auth/loginuser') {
+          final dados = jsonDecode(requisicao.body) as Map;
+          if (dados['senha'] != 'senha-ficticia') {
+            return http.Response('{}', 401);
+          }
+          return http.Response(
+            jsonEncode({
+              'access_token': 'token-ficticio',
+              'dscargo': ' barman ',
+              'usuario_id': 7,
+              'loja_id': 9,
+            }),
+            200,
+          );
+        }
+        return http.Response('{"nmloja":"Loja de teste"}', 200);
+      });
+      const divergencia = 'Você possui cadastro de Barman e escolheu Motoboy.';
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(const ClubbarQRCodeApp());
+        await tester.pumpAndSettle();
+        await escolherCargo(tester, 'Sou Motoboy');
+        await tester.enterText(
+          find.byType(TextField).first,
+          'operador@example.com',
+        );
+        await tester.enterText(find.byType(TextField).last, 'senha-errada');
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+        expect(find.text('E-mail ou senha inválidos.'), findsOneWidget);
+        expect(find.text(divergencia), findsNothing);
+
+        await tester.enterText(find.byType(TextField).last, 'senha-ficticia');
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+        expect(find.text(divergencia), findsOneWidget);
+        expect(await StorageService.getToken(), isNull);
+        expect(await StorageService.getCargo(), isNull);
+        expect(await StorageService.getLojaId(), isNull);
+        expect(find.text('Motoboy'), findsNothing);
+
+        await escolherCargo(tester, 'Sou Barman');
+        expect(find.text(divergencia), findsNothing);
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Barman/Waiter'), findsOneWidget);
+      }, () => client);
+    },
+  );
 }
