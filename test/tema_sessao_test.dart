@@ -101,7 +101,7 @@ void main() {
       'Olá, Bartender 1 - Oh! Madalena',
       Color(0xFF795036),
     ),
-    'WAITER': ('Waiter', 'Olá, Operador', Color(0xFF795036)),
+    'WAITER': ('Server', 'Olá, Server 1', Color(0xFF795036)),
     'TICKETMAN': ('Ticket Checker', 'Olá, Ticket Checker 1', Color(0xFF6B3CB0)),
     'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
     'MOTOBOY': ('Courier', 'Olá, Courier 1 - Oh! Madalena', Color(0xFFAA4A09)),
@@ -125,6 +125,7 @@ void main() {
             'usuario_id': 7,
             'nmusuario': switch (cargo) {
               'BARMAN' => 'Barman 1 - Oh! Madalena',
+              'WAITER' => 'Waitress 1',
               'MOTOBOY' => 'Motoboy 1 - Oh! Madalena',
               'TICKETMAN' => 'Ticketgirl 1',
               _ => 'Operador',
