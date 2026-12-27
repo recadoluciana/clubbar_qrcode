@@ -60,19 +60,20 @@ class _LoginPageState extends State<LoginPage> {
       backgroundColor: ClubbarColors.fundo,
       appBar: AppBar(
         toolbarHeight: 60,
-        title: const DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Image(
-              image: AssetImage('assets/images/clubbar_topbar.png'),
-              height: 36,
-              fit: BoxFit.contain,
-              semanticLabel: 'Clubbar',
-            ),
+        title: const ColorFiltered(
+          // A versão do Client para fundo claro vira uma marca preta
+          // sobre o próprio fundo da barra. Os pixels claros ficam transparentes.
+          colorFilter: ColorFilter.matrix(<double>[
+            0, 0, 0, 0, 0, // Vermelho
+            0, 0, 0, 0, 0, // Verde
+            0, 0, 0, 0, 0, // Azul
+            -1.05, 0, 0, 1, 0, // Opacidade
+          ]),
+          child: Image(
+            image: AssetImage('assets/images/clubbar_topbar.png'),
+            height: 58,
+            fit: BoxFit.contain,
+            semanticLabel: 'Clubbar',
           ),
         ),
       ),
