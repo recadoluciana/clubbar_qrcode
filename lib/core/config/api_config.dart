@@ -60,18 +60,7 @@ class ApiConfig {
     }
   }
 
-  static String get nomeApp {
-    switch (appFlavor) {
-      case 'dev':
-        return 'Clubbar QRCode';
-
-      case 'prod':
-        return 'Clubbar QRCode';
-
-      default:
-        return 'Clubbar QRCode';
-    }
-  }
+  static const String nomeApp = 'Clubbar X';
 
   static String buildUrl(String path) {
     final texto = path.trim();

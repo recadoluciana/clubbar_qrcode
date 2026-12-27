@@ -39,7 +39,7 @@ Future<void> escolherCargo(WidgetTester tester, String opcao) async {
 }
 
 void main() {
-  testWidgets('A logomarca deixa o amarelo da barra visível ao redor', (
+  testWidgets('A logomarca do Clubbar X se integra à barra cinza', (
     tester,
   ) async {
     configurarSessaoVazia(tester);
@@ -49,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    const marca = AssetImage('assets/images/clubbar_topbar.png');
+    const marca = AssetImage('assets/images/clubbar_x_topbar.png');
     final logo = find.image(marca);
     await tester.runAsync(() => precacheImage(marca, tester.element(logo)));
     await tester.pumpAndSettle();
@@ -74,11 +74,13 @@ void main() {
 
     final topoLogo = area.top.ceil() + 4;
     expect(pixel(area.left.ceil() + 4, topoLogo), pixel(4, topoLogo));
-    expect(pixel(4, topoLogo), const Color(0xFFFFC107));
-    expect([
+    expect(pixel(4, topoLogo), const Color(0xFF374151));
+    expect(tester.widget<Image>(logo).semanticLabel, 'Clubbar X');
+    final pixelsCentrais = [
       for (var x = area.left.ceil(); x < area.right.floor(); x++)
         pixel(x, area.center.dy.round()),
-    ], contains(Colors.black));
+    ];
+    expect(pixelsCentrais.any((cor) => cor.computeLuminance() > 0.9), isTrue);
   });
 
   const perfis = {
@@ -127,14 +129,14 @@ void main() {
         final logo = find.descendant(
           of: find.byType(AppBar),
           matching: find.image(
-            const AssetImage('assets/images/clubbar_topbar.png'),
+            const AssetImage('assets/images/clubbar_x_topbar.png'),
           ),
         );
         expect(logo, findsOneWidget);
         expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
         expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
         final corLogin = corAtual(find.text('Cargo'));
-        expect(corLogin, const Color(0xFFFFC107));
+        expect(corLogin, const Color(0xFF374151));
         expect(tester.widget<Material>(materialDaBarra).color, corLogin);
 
         await escolherCargo(tester, opcao);

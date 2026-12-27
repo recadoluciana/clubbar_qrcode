@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
+import 'core/config/api_config.dart';
 import 'core/services/cargo_operacional.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
@@ -67,7 +68,7 @@ class _AppDaSessaoState extends State<_AppDaSessao> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Clubbar QRCode',
+      title: ApiConfig.nomeApp,
       theme: AppTheme.paraCargo(_cargo),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
