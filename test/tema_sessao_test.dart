@@ -102,7 +102,11 @@ void main() {
       Color(0xFF795036),
     ),
     'WAITER': ('Server', 'Olá, Server 1', Color(0xFF795036)),
-    'TICKETMAN': ('Ticket Checker', 'Olá, Ticket Checker 1', Color(0xFF6B3CB0)),
+    'TICKETMAN': (
+      'Ticket Checker',
+      'Olá, Ticket Checker 1 - Copo a Copo',
+      Color(0xFF6B3CB0),
+    ),
     'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
     'MOTOBOY': ('Courier', 'Olá, Courier 1 - Oh! Madalena', Color(0xFFAA4A09)),
   };
@@ -118,6 +122,7 @@ void main() {
 
       final atendimentoBar = cargo == 'BARMAN' || cargo == 'WAITER';
       final consultasProdutos = <String>[];
+      final nomeLoja = cargo == 'TICKETMAN' ? 'Copo a Copo' : 'Oh! Madalena';
       const caminhoLogo = '/uploads/logo-madalena.png';
       final client = MockClient((request) async {
         if (request.url.path == '/auth/loginuser') {
@@ -138,12 +143,12 @@ void main() {
               'BARMAN' => 'Barman 1 - Oh! Madalena',
               'WAITER' => 'Waitress 1',
               'MOTOBOY' => 'Motoboy 1 - Oh! Madalena',
-              'TICKETMAN' => 'Ticketgirl 1',
+              'TICKETMAN' => 'Ticketgirl 1 - Copo a Copo',
               _ => 'Operador',
             },
           },
           '/usuarios/7/loja' => {
-            'nmloja': 'Oh! Madalena',
+            'nmloja': nomeLoja,
             'urllogoloja': caminhoLogo,
           },
           '/entregas/controle-bar/resumo' => {
@@ -151,6 +156,7 @@ void main() {
             'em_preparacao': 4,
           },
           '/caixa/produtos' => [],
+          '/eventos/leitor-ingressos/proximos' => [],
           _ => {},
         };
         return http.Response(
@@ -199,10 +205,10 @@ void main() {
           lessThanOrEqualTo(tester.getRect(find.byTooltip('Sair')).left),
         );
         expect(logoDaLoja, findsOneWidget);
-        expect(tester.widget<Image>(logoDaLoja).semanticLabel, 'Oh! Madalena');
+        expect(tester.widget<Image>(logoDaLoja).semanticLabel, nomeLoja);
         expect(
           tester.getSize(logoDaLoja),
-          Size(248, atendimentoBar ? 88 : 128),
+          Size(248, cargo == 'CASHIER' ? 128 : 88),
         );
         expect(
           tester.getRect(logoDaLoja).top,
@@ -236,10 +242,7 @@ void main() {
 
         await escolherCargo(tester, opcao);
         expect(corAtual(find.text('Entrar')), corLogin);
-        await tester.enterText(
-          find.byType(TextField).first,
-          '$cargo-OM-7',
-        );
+        await tester.enterText(find.byType(TextField).first, '$cargo-OM-7');
         await tester.enterText(find.byType(TextField).last, 'senha-ficticia');
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
@@ -264,6 +267,38 @@ void main() {
             await tester.pumpAndSettle();
           }
           expect(consultasProdutos, ['PENDENTES', 'EM_PRODUCAO']);
+        } else if (cargo == 'TICKETMAN') {
+          final selecionar = find.widgetWithText(
+            FilledButton,
+            'Selecionar evento',
+          );
+          expect(selecionar.hitTestable(), findsOneWidget);
+          await tester.tap(selecionar);
+          await tester.pumpAndSettle();
+          expect(
+            find.text(
+              'Eventos em andamento e próximos eventos do estabelecimento.',
+            ),
+            findsOneWidget,
+          );
+          await tester.tap(find.byTooltip('Voltar'));
+          await tester.pumpAndSettle();
+        } else if (cargo == 'MOTOBOY') {
+          expect(
+            find
+                .widgetWithText(FilledButton, 'Ler QR Code de entrega')
+                .hitTestable(),
+            findsOneWidget,
+          );
+          final entregas = find.widgetWithText(
+            OutlinedButton,
+            'Entregas pendentes',
+          );
+          await tester.tap(entregas);
+          await tester.pumpAndSettle();
+          expect(find.text('Nenhuma entrega pendente.'), findsOneWidget);
+          await tester.tap(find.byTooltip('Voltar'));
+          await tester.pumpAndSettle();
         }
 
         await tester.pumpWidget(const SizedBox.shrink());

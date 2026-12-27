@@ -6,6 +6,7 @@ import '../../core/services/cargo_operacional.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
+import '../../core/widgets/clubbar_painel_operacional.dart';
 import 'ticketman_eventos_page.dart';
 
 class TicketmanHomePage extends StatefulWidget {
@@ -62,7 +63,7 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: ClubbarPainelOperacional.corDeFundo(context),
 
       appBar: const ClubbarAppBar(
         mostrarSair: true,
@@ -70,66 +71,16 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
         onSair: StorageService.clearToken,
       ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 450),
-            child: Column(
-              children: [
-                const ClubbarLogoLoja(),
-
-                Text(
-                  'Olá, $nomeUsuario',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  dataHoraAtual,
-                  style: const TextStyle(fontSize: 16, color: Colors.black87),
-                ),
-
-                const SizedBox(height: 20),
-
-                const Text(
-                  'Validação de ingressos e controle de acesso',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Colors.black54),
-                ),
-
-                const SizedBox(height: 40),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 60,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const TicketmanEventosHojePage(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.event_available_rounded),
-                    label: const Text(
-                      'Selecionar evento',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      body: ClubbarPainelOperacional(
+        nomeUsuario: nomeUsuario,
+        dataHora: dataHoraAtual,
+        acaoPrincipal: 'Selecionar evento',
+        iconePrincipal: Icons.event_available_rounded,
+        onAcaoPrincipal: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const TicketmanEventosHojePage()),
+          );
+        },
       ),
     );
   }
