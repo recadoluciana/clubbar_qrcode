@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:clubbar_qrcode/core/services/cargo_operacional.dart';
 import 'package:clubbar_qrcode/core/services/storage_service.dart';
 import 'package:clubbar_qrcode/main.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -37,6 +39,48 @@ Future<void> escolherCargo(WidgetTester tester, String opcao) async {
 }
 
 void main() {
+  testWidgets('A logomarca deixa o amarelo da barra visível ao redor', (
+    tester,
+  ) async {
+    configurarSessaoVazia(tester);
+    final captura = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(key: captura, child: const ClubbarQRCodeApp()),
+    );
+    await tester.pumpAndSettle();
+
+    const marca = AssetImage('assets/images/clubbar_topbar.png');
+    final logo = find.image(marca);
+    await tester.runAsync(() => precacheImage(marca, tester.element(logo)));
+    await tester.pumpAndSettle();
+    final area = tester.getRect(logo);
+
+    final quadro =
+        captura.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final imagem = (await tester.runAsync(() => quadro.toImage()))!;
+    addTearDown(imagem.dispose);
+    final rgba = (await tester.runAsync(
+      () => imagem.toByteData(format: ui.ImageByteFormat.rawRgba),
+    ))!;
+    Color pixel(int x, int y) {
+      final indice = (y * imagem.width + x) * 4;
+      return Color.fromARGB(
+        rgba.getUint8(indice + 3),
+        rgba.getUint8(indice),
+        rgba.getUint8(indice + 1),
+        rgba.getUint8(indice + 2),
+      );
+    }
+
+    final topoLogo = area.top.ceil() + 4;
+    expect(pixel(area.left.ceil() + 4, topoLogo), pixel(4, topoLogo));
+    expect(pixel(4, topoLogo), const Color(0xFFFFC107));
+    expect([
+      for (var x = area.left.ceil(); x < area.right.floor(); x++)
+        pixel(x, area.center.dy.round()),
+    ], contains(Colors.black));
+  });
+
   const perfis = {
     'BARMAN': ('Barman', 'Barman/Waiter', Color(0xFF795036)),
     'WAITER': ('Waiter', 'Barman/Waiter', Color(0xFF795036)),
