@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/services/api_service.dart';
@@ -20,6 +22,11 @@ class BarmanHomePage extends StatefulWidget {
 }
 
 class _BarmanHomePageState extends State<BarmanHomePage> {
+  static const _fundoBar = Color(0xFFF7F4F0);
+  static const _textoBar = Color(0xFF282019);
+
+  bool get _fazEntregas => cargoUsuario == CargoOperacional.motoboy;
+
   String nomeUsuario = '';
   CargoOperacional cargoUsuario = CargoOperacional.barman;
   String dataHoraAtual = '';
@@ -214,46 +221,66 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     required Color cor,
     required VoidCallback onTap,
   }) {
+    final borda = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: const BorderSide(color: Color(0xFFE9E1D9)),
+    );
     return Expanded(
       child: Semantics(
         button: true,
-        label: 'Abrir produtos $titulo',
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 98),
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            decoration: BoxDecoration(
-              color: cor.withValues(alpha: 0.11),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cor.withValues(alpha: 0.30)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icone, color: cor, size: 18),
-                const SizedBox(height: 2),
-                Text(
-                  '$quantidade',
-                  style: TextStyle(
-                    color: cor,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
+        child: Material(
+          color: Colors.white,
+          shape: borda,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: cor.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(icone, color: cor, size: 19),
+                      ),
+                      const Spacer(),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFF796E65),
+                        size: 20,
+                      ),
+                    ],
                   ),
-                ),
-                Text(
-                  titulo,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 10),
+                  Text(
+                    '$quantidade',
+                    style: TextStyle(
+                      color: cor,
+                      fontSize: 30,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    titulo,
+                    style: const TextStyle(
+                      color: _textoBar,
+                      fontSize: 13,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -262,31 +289,200 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   }
 
   Widget _resumoProdutos() {
-    return Row(
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _cardResumo(
+            titulo: 'Pendentes',
+            quantidade: _numeroResumo('pendentes'),
+            icone: Icons.shopping_bag_outlined,
+            cor: const Color(0xFF125A98),
+            onTap: () =>
+                abrirProdutosControleBar(ProdutosControleBarFiltro.pendentes),
+          ),
+          const SizedBox(width: 12),
+          _cardResumo(
+            titulo: 'Preparando/buscando',
+            quantidade: _numeroResumo('em_preparacao'),
+            icone: Icons.restaurant_rounded,
+            cor: const Color(0xFF97450F),
+            onTap: () =>
+                abrirProdutosControleBar(ProdutosControleBarFiltro.preparando),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _boasVindasBar() {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE9DFD4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: ClubbarLogoLoja(
+              altura: 88,
+              padding: EdgeInsets.symmetric(vertical: 6),
+            ),
+          ),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFFDF3E7), Color(0xFFF6E7D7)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border(top: BorderSide(color: Color(0xFFF0E4D7))),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(19, 15, 19, 17),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Olá, $nomeUsuario',
+                    style: const TextStyle(
+                      color: _textoBar,
+                      fontSize: 23,
+                      height: 1.18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        color: Color(0xFF775640),
+                        size: 16,
+                      ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          dataHoraAtual,
+                          style: const TextStyle(
+                            color: Color(0xFF59493F),
+                            fontSize: 13,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _painelBar() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _cardResumo(
-          titulo: 'Pendentes',
-          quantidade: _numeroResumo('pendentes'),
-          icone: Icons.shopping_bag_outlined,
-          cor: Colors.blue.shade700,
-          onTap: () =>
-              abrirProdutosControleBar(ProdutosControleBarFiltro.pendentes),
+        _boasVindasBar(),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: abrirLeitorQr,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(58),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          icon: const Icon(Icons.qr_code_scanner_rounded),
+          label: const Text('Ler QR Code do Produto'),
         ),
-        _cardResumo(
-          titulo: 'Preparando/buscando',
-          quantidade: _numeroResumo('em_preparacao'),
-          icone: Icons.restaurant_rounded,
-          cor: Colors.orange.shade800,
-          onTap: () =>
-              abrirProdutosControleBar(ProdutosControleBarFiltro.preparando),
+        const SizedBox(height: 24),
+        Semantics(
+          header: true,
+          child: const Text(
+            'Pedidos do bar',
+            style: TextStyle(
+              color: _textoBar,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _resumoProdutos(),
+      ],
+    );
+  }
+
+  Widget _painelEntregas() {
+    final cores = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        const ClubbarLogoLoja(),
+        Text(
+          'Olá, $nomeUsuario',
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          dataHoraAtual,
+          style: const TextStyle(fontSize: 16, color: Colors.black87),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Confirmação de entregas',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 16, color: Colors.black54),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: OutlinedButton.icon(
+            onPressed: abrirEntregasPendentes,
+            icon: const Icon(Icons.delivery_dining_rounded),
+            label: const Text(
+              'Entregas pendentes',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: cores.primary, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: ElevatedButton.icon(
+            onPressed: abrirLeitorQr,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text(
+              'Ler QR Code de entrega',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
         ),
       ],
     );
   }
 
   Widget _conteudo() {
-    final cores = Theme.of(context).colorScheme;
-    final motoboy = cargoUsuario == CargoOperacional.motoboy;
     if (carregando) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -334,89 +530,16 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
       );
     }
 
+    final margem = _fazEntregas ? 24.0 : 20.0;
     return RefreshIndicator(
       onRefresh: _atualizarTela,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+        padding: EdgeInsets.fromLTRB(margem, 16, margem, 28),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 450),
-            child: Column(
-              children: [
-                const ClubbarLogoLoja(),
-
-                Text(
-                  'Olá, $nomeUsuario',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  dataHoraAtual,
-                  style: const TextStyle(fontSize: 16, color: Colors.black87),
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  motoboy ? 'Confirmação de entregas' : 'Validação de produtos',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Colors.black54),
-                ),
-
-                const SizedBox(height: 14),
-
-                if (!motoboy) ...[
-                  _resumoProdutos(),
-                  const SizedBox(height: 16),
-                ],
-                if (motoboy) ...[
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: OutlinedButton.icon(
-                      onPressed: abrirEntregasPendentes,
-                      icon: const Icon(Icons.delivery_dining_rounded),
-                      label: const Text(
-                        'Entregas pendentes',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: cores.primary, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton.icon(
-                    onPressed: abrirLeitorQr,
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: Text(
-                      motoboy
-                          ? 'Ler QR Code de entrega'
-                          : 'Ler QR Code do Produto',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            constraints: BoxConstraints(maxWidth: _fazEntregas ? 450 : 510),
+            child: _fazEntregas ? _painelEntregas() : _painelBar(),
           ),
         ),
       ),
@@ -426,7 +549,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: _fazEntregas ? Colors.white : _fundoBar,
 
       appBar: ClubbarAppBar(
         mostrarSair: true,
