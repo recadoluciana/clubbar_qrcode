@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../core/config/api_config.dart';
 import '../../core/services/api_service.dart';
 import '../leitor_qr/ticketman_eventos_page.dart';
-import '../auth/login_page.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/clubbar_colors.dart';
 import '../../core/utils/horario_brasil.dart';
@@ -83,10 +82,10 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
   }
 
   Widget _logoDaLoja() {
-    const placeholder = Icon(
+    final placeholder = Icon(
       Icons.storefront_rounded,
       size: 44,
-      color: ClubbarColors.primariaEscuro,
+      color: Theme.of(context).colorScheme.onPrimaryContainer,
     );
 
     if (logoLoja.isEmpty) return placeholder;
@@ -101,16 +100,17 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
   }
 
   Widget _cardLoja() {
+    final cores = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF8FD3A8),
-            ClubbarColors.primariaClaro,
+            cores.primaryFixedDim,
+            cores.primaryContainer,
             ClubbarColors.fundo,
           ],
         ),
@@ -131,7 +131,7 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: ClubbarColors.primariaClaro, width: 3),
+              border: Border.all(color: cores.primaryContainer, width: 3),
             ),
             child: ClipOval(child: _logoDaLoja()),
           ),
@@ -174,23 +174,15 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
     super.dispose();
   }
 
-  Future<void> _sair() async {
-    await StorageService.clearToken();
-
-    if (!mounted) return;
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (route) => false,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
 
-      appBar: ClubbarAppBar(mostrarSair: true, onSair: _sair),
+      appBar: const ClubbarAppBar(
+        mostrarSair: true,
+        onSair: StorageService.clearToken,
+      ),
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
@@ -202,21 +194,19 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
                 if (carregandoLoja)
                   const Padding(
                     padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(
-                      color: ClubbarColors.primaria,
-                    ),
+                    child: CircularProgressIndicator(),
                   )
                 else
                   _cardLoja(),
 
                 const SizedBox(height: 28),
 
-                const Text(
+                Text(
                   'Ticketman',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
 

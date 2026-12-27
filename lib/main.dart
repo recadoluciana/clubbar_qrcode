@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
+import 'core/services/cargo_operacional.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'modules/auth/login_page.dart';
@@ -24,31 +25,22 @@ class ClubbarQRCodeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: StorageService.sessaoAlterada,
-      builder: (_, versaoSessao, _) => MaterialApp(
-        key: ValueKey(versaoSessao),
-        debugShowCheckedModeBanner: false,
-        title: 'Clubbar QRCode',
-        theme: AppTheme.light,
-        locale: const Locale('pt', 'BR'),
-        supportedLocales: const [Locale('pt', 'BR')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const _DecisorDeSessao(),
-      ),
+      builder: (_, versaoSessao, _) =>
+          _AppDaSessao(key: ValueKey(versaoSessao)),
     );
   }
 }
 
-class _DecisorDeSessao extends StatefulWidget {
-  const _DecisorDeSessao();
+class _AppDaSessao extends StatefulWidget {
+  const _AppDaSessao({required super.key});
 
   @override
-  State<_DecisorDeSessao> createState() => _DecisorDeSessaoState();
+  State<_AppDaSessao> createState() => _AppDaSessaoState();
 }
 
-class _DecisorDeSessaoState extends State<_DecisorDeSessao> {
+class _AppDaSessaoState extends State<_AppDaSessao> {
   bool _carregando = true;
-  String _cargo = '';
-  bool _temSessaoOperacional = false;
+  CargoOperacional? _cargo;
 
   @override
   void initState() {
@@ -57,33 +49,39 @@ class _DecisorDeSessaoState extends State<_DecisorDeSessao> {
   }
 
   Future<void> _carregarSessao() async {
-    final token = await StorageService.getToken();
-    final cargo = (await StorageService.getCargo() ?? '').trim().toUpperCase();
-    final operacional =
-        cargo == 'TICKETMAN' ||
-        cargo == 'BARMAN' ||
-        cargo == 'WAITER' ||
-        cargo == 'MOTOBOY' ||
-        cargo == 'CASHIER';
-    if (token != null && token.isNotEmpty && !operacional) {
+    final temToken = (await StorageService.getToken())?.isNotEmpty == true;
+    final cargo = temToken
+        ? CargoOperacional.deTexto(await StorageService.getCargo())
+        : null;
+    if (temToken && cargo == null) {
       await StorageService.clearToken();
     }
     if (!mounted) return;
     setState(() {
       _cargo = cargo;
-      _temSessaoOperacional = token != null && token.isNotEmpty && operacional;
       _carregando = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_carregando) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    if (!_temSessaoOperacional) return const LoginPage();
-    if (_cargo == 'CASHIER') return const CaixaPage();
-    if (_cargo == 'TICKETMAN') return const TicketmanHomePage();
-    return const BarmanHomePage();
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Clubbar QRCode',
+      theme: AppTheme.paraCargo(_cargo),
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: _carregando
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : switch (_cargo) {
+              CargoOperacional.cashier => const CaixaPage(),
+              CargoOperacional.ticketman => const TicketmanHomePage(),
+              CargoOperacional.barman ||
+              CargoOperacional.waiter ||
+              CargoOperacional.motoboy => const BarmanHomePage(),
+              null => const LoginPage(),
+            },
+    );
   }
 }

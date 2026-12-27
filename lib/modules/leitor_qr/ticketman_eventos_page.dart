@@ -121,7 +121,6 @@ class _TicketmanEventosHojePageState extends State<TicketmanEventosHojePage> {
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(16),
                         leading: const CircleAvatar(
-                          backgroundColor: ClubbarColors.primariaClaro,
                           child: Icon(Icons.event_available_rounded),
                         ),
                         title: Text(
@@ -256,6 +255,7 @@ class _TicketmanResumoEventoPageState extends State<TicketmanResumoEventoPage> {
   @override
   Widget build(BuildContext context) {
     final evento = _evento;
+    final fundoBanner = Theme.of(context).colorScheme.primaryContainer;
     return Scaffold(
       backgroundColor: ClubbarColors.fundo,
       appBar: const ClubbarAppBar(mostrarVoltar: true),
@@ -302,9 +302,9 @@ class _TicketmanResumoEventoPageState extends State<TicketmanResumoEventoPage> {
                               borderRadius: BorderRadius.circular(18),
                               child:
                                   _urlImagem(evento?['urlbannerevento']).isEmpty
-                                  ? const ColoredBox(
-                                      color: ClubbarColors.primariaClaro,
-                                      child: Icon(
+                                  ? ColoredBox(
+                                      color: fundoBanner,
+                                      child: const Icon(
                                         Icons.confirmation_number_rounded,
                                         size: 54,
                                       ),
@@ -312,14 +312,13 @@ class _TicketmanResumoEventoPageState extends State<TicketmanResumoEventoPage> {
                                   : Image.network(
                                       _urlImagem(evento?['urlbannerevento']),
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) =>
-                                          const ColoredBox(
-                                            color: ClubbarColors.primariaClaro,
-                                            child: Icon(
-                                              Icons.confirmation_number_rounded,
-                                              size: 54,
-                                            ),
-                                          ),
+                                      errorBuilder: (_, _, _) => ColoredBox(
+                                        color: fundoBanner,
+                                        child: const Icon(
+                                          Icons.confirmation_number_rounded,
+                                          size: 54,
+                                        ),
+                                      ),
                                     ),
                             ),
                           ),
@@ -369,7 +368,7 @@ class _TicketmanResumoEventoPageState extends State<TicketmanResumoEventoPage> {
                         'Validados',
                         evento?['validados'] ?? 0,
                         Icons.verified_outlined,
-                        ClubbarColors.primaria,
+                        ClubbarColors.sucesso,
                         'VALIDADOS',
                       ),
                       _total(
@@ -542,7 +541,7 @@ class _TicketmanIngressosEventoPageState
                                       ? Icons.verified_rounded
                                       : Icons.confirmation_number_outlined,
                                   color: item['validado'] == true
-                                      ? ClubbarColors.primaria
+                                      ? ClubbarColors.sucesso
                                       : Colors.blue,
                                 ),
                                 const SizedBox(width: 8),

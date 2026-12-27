@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'api_service.dart';
+import 'cargo_operacional.dart';
 import 'storage_service.dart';
 
 class AuthException implements Exception {
@@ -107,6 +108,12 @@ class AuthService {
       if (token == null || token.toString().isEmpty) {
         throw const AuthException(
           'Não foi possível concluir o login. Tente novamente.',
+        );
+      }
+
+      if (CargoOperacional.deTexto(cargo) == null) {
+        throw const AuthException(
+          'Este aplicativo é exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
         );
       }
 

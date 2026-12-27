@@ -215,11 +215,15 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
         ? Colors.red.shade700
         : minutos > 20
         ? Colors.orange.shade800
-        : ClubbarColors.primaria;
+        : ClubbarColors.sucesso;
 
     return Row(
       children: [
-        Icon(Icons.schedule_rounded, size: 19, color: ClubbarColors.primaria),
+        Icon(
+          Icons.schedule_rounded,
+          size: 19,
+          color: Theme.of(context).colorScheme.primary,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: RichText(
@@ -402,10 +406,6 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
                         )
                       : const Icon(Icons.check_circle_outline_rounded),
                   label: Text(entregando ? 'Entregando...' : 'Entregue'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ClubbarColors.primaria,
-                    foregroundColor: Colors.white,
-                  ),
                 ),
               ),
             ],
@@ -419,7 +419,7 @@ class _ProdutosEmProducaoPageState extends State<ProdutosEmProducaoPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icone, size: 19, color: ClubbarColors.primaria),
+        Icon(icone, size: 19, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 8),
         Expanded(
           child: RichText(
