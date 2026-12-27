@@ -15,7 +15,7 @@ class AppTheme {
       CargoOperacional.ticketman => const Color(0xFF6B3CB0),
       CargoOperacional.cashier => const Color(0xFFB32630),
       CargoOperacional.motoboy => const Color(0xFFAA4A09),
-      null => ClubbarColors.cinzaClubbarX,
+      null => ClubbarColors.cinzaLogin,
     };
     final cores = ColorScheme.fromSeed(
       seedColor: cor,

@@ -1,7 +1,10 @@
 enum CargoOperacional {
   barman('Bartender', nomesAnteriores: ['barman', 'bargirl']),
-  waiter('Server', nomesAnteriores: ['waiter', 'waitress']),
-  motoboy('Courier', nomesAnteriores: ['motoboy', 'motogirl']),
+  waiter('Table Attendant', nomesAnteriores: ['waiter', 'waitress', 'server']),
+  motoboy(
+    'Delivery Rider',
+    nomesAnteriores: ['motoboy', 'motogirl', 'courier'],
+  ),
   ticketman('Ticket Checker', nomesAnteriores: ['ticketman', 'ticketgirl']),
   cashier('Cashier');
 
