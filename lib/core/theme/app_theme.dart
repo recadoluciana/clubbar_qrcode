@@ -30,8 +30,8 @@ class AppTheme {
       colorScheme: cores,
 
       appBarTheme: AppBarTheme(
-        backgroundColor: cargo == null ? Colors.black : cores.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: cores.primary,
+        foregroundColor: cores.onPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
