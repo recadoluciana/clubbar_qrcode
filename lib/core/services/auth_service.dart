@@ -117,8 +117,11 @@ class AuthService {
 
       final cargoCadastrado = CargoOperacional.deTexto(cargo);
       if (cargoCadastrado == null) {
-        throw const AuthException(
-          'Este aplicativo é exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
+        final cargosPermitidos = CargoOperacional.values
+            .map((cargo) => cargo.nome)
+            .join(', ');
+        throw AuthException(
+          'Este aplicativo é exclusivo para os cargos $cargosPermitidos.',
         );
       }
       if (cargoCadastrado != cargoSelecionado) {
