@@ -123,6 +123,9 @@ void main() {
           find.descendant(of: cabecalho, matching: find.text('Loja de teste')),
           findsNothing,
         );
+        await tester.enterText(find.byType(TextField), 'AGUA');
+        await tester.pumpAndSettle();
+        expect(find.text('Água'), findsOneWidget);
         await tester.tap(find.byTooltip('Adicionar ao pedido'));
         await tester.pumpAndSettle();
         expect(find.text('1 × Água'), findsOneWidget);

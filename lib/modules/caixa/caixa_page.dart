@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/services/api_service.dart';
 import '../../core/services/storage_service.dart';
+import '../../core/utils/text_normalizer.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import '../../core/widgets/clubbar_page_header.dart';
@@ -403,7 +404,7 @@ class _CaixaPageState extends State<CaixaPage> {
     }
 
     final produtos = _produtos.where(
-      (p) => '${p['nome']}'.toLowerCase().contains(_busca),
+      (p) => normalizarTextoBusca('${p['nome']}').contains(_busca),
     );
     final podeEditar = !_ocupado && !_pendente && _erroCarregamento == null;
     final podeCobrar =
@@ -476,7 +477,7 @@ class _CaixaPageState extends State<CaixaPage> {
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (valor) =>
-                      setState(() => _busca = valor.trim().toLowerCase()),
+                      setState(() => _busca = normalizarTextoBusca(valor)),
                 ),
                 if (!_ocupado && _erroCarregamento == null && produtos.isEmpty)
                   const Padding(
