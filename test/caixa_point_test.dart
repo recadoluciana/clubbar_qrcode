@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clubbar_qrcode/core/widgets/clubbar_page_header.dart';
 import 'package:clubbar_qrcode/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -108,8 +109,20 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
-        expect(find.text('Frente de caixa'), findsOneWidget);
-        expect(find.text('Loja de teste'), findsOneWidget);
+        expect(find.text('Clubbar Cashier'), findsOneWidget);
+        expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isFalse);
+        final cabecalho = find.byType(ClubbarPageHeader);
+        expect(
+          find.descendant(
+            of: cabecalho,
+            matching: find.text('Frente de caixa'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: cabecalho, matching: find.text('Loja de teste')),
+          findsOneWidget,
+        );
         await tester.tap(find.byTooltip('Adicionar ao pedido'));
         await tester.pumpAndSettle();
         expect(find.text('1 × Água'), findsOneWidget);

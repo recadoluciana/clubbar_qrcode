@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String titulo;
+  final bool centralizarTitulo;
   final bool mostrarVoltar;
   final bool mostrarSair;
   final VoidCallback? onVoltar;
@@ -9,6 +11,8 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const ClubbarAppBar({
     super.key,
+    this.titulo = 'Clubbar QR Code',
+    this.centralizarTitulo = true,
     this.mostrarVoltar = false,
     this.mostrarSair = false,
     this.onVoltar,
@@ -23,10 +27,10 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       elevation: 0,
-      centerTitle: true,
+      centerTitle: centralizarTitulo,
       toolbarHeight: 60,
       automaticallyImplyLeading: false,
-      titleSpacing: 8,
+      titleSpacing: centralizarTitulo ? 8 : 16,
 
       leading: mostrarVoltar
           ? IconButton(
@@ -40,33 +44,29 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      flexibleSpace: SafeArea(
-        bottom: false,
-        child: IgnorePointer(
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  'assets/images/coruja.png',
-                  width: 29,
-                  height: 33,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Clubbar QR Code',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-              ],
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            'assets/images/coruja.png',
+            width: 29,
+            height: 33,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              titulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
-        ),
+        ],
       ),
 
       actions: [
