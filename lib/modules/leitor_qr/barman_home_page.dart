@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/services/api_service.dart';
+import '../../core/services/cargo_operacional.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
@@ -19,8 +20,8 @@ class BarmanHomePage extends StatefulWidget {
 }
 
 class _BarmanHomePageState extends State<BarmanHomePage> {
-  String nomeUsuario = 'Barman';
-  String cargoUsuario = 'BARMAN';
+  String nomeUsuario = '';
+  CargoOperacional cargoUsuario = CargoOperacional.barman;
   String dataHoraAtual = '';
   Map<String, dynamic> resumo = const {};
 
@@ -69,7 +70,9 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   }
 
   Future<void> _atualizarResumoSilenciosamente() async {
-    if (!mounted || carregando || cargoUsuario == 'MOTOBOY') return;
+    if (!mounted || carregando || cargoUsuario == CargoOperacional.motoboy) {
+      return;
+    }
 
     try {
       final dadosResumo = await ApiService.resumoControleBar();
@@ -90,23 +93,24 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
 
     try {
       final nome = await StorageService.getNomeUsuario();
-      final cargo = await StorageService.getCargo();
+      final cargo =
+          CargoOperacional.deTexto(await StorageService.getCargo()) ??
+          CargoOperacional.barman;
       final usuarioId = await StorageService.getUsuarioId();
 
       if (usuarioId == null || usuarioId == 0) {
         throw Exception('Usuário não identificado. Faça login novamente.');
       }
 
-      final cargoNormalizado = (cargo ?? 'BARMAN').trim().toUpperCase();
-      final dadosResumo = cargoNormalizado == 'MOTOBOY'
+      final dadosResumo = cargo == CargoOperacional.motoboy
           ? const <String, dynamic>{}
           : await ApiService.resumoControleBar();
 
       if (!mounted) return;
 
       setState(() {
-        nomeUsuario = nome?.trim().isNotEmpty == true ? nome!.trim() : 'Barman';
-        cargoUsuario = cargoNormalizado;
+        nomeUsuario = cargo.nomeParaSaudacao(nome);
+        cargoUsuario = cargo;
 
         resumo = dadosResumo;
 
@@ -156,11 +160,6 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   }
 
   Future<void> sair() async {
-    final tituloCargo = cargoUsuario == 'WAITER'
-        ? 'Waiter'
-        : cargoUsuario == 'MOTOBOY'
-        ? 'Motoboy'
-        : 'Barman';
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -168,8 +167,8 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: Text(
-            'Sair do $tituloCargo',
+          title: const Text(
+            'Sair da conta?',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           content: const Text('Deseja realmente encerrar sua sessão?'),
@@ -287,7 +286,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
 
   Widget _conteudo() {
     final cores = Theme.of(context).colorScheme;
-    final motoboy = cargoUsuario == 'MOTOBOY';
+    final motoboy = cargoUsuario == CargoOperacional.motoboy;
     if (carregando) {
       return const Center(child: CircularProgressIndicator());
     }

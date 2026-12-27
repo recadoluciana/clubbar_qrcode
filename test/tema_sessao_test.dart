@@ -40,6 +40,17 @@ Future<void> escolherCargo(WidgetTester tester, String opcao) async {
 }
 
 void main() {
+  test('A saudação preserva nomes personalizados', () {
+    expect(
+      CargoOperacional.motoboy.nomeParaSaudacao('Motogirl da Silva'),
+      'Motogirl da Silva',
+    );
+    expect(
+      CargoOperacional.ticketman.nomeParaSaudacao('Ana Souza'),
+      'Ana Souza',
+    );
+  });
+
   testWidgets('A logomarca do Clubbar X se integra à barra cinza', (
     tester,
   ) async {
@@ -85,11 +96,15 @@ void main() {
   });
 
   const perfis = {
-    'BARMAN': ('Barman', 'Olá, Operador', Color(0xFF795036)),
+    'BARMAN': (
+      'Bartender',
+      'Olá, Bartender 1 - Oh! Madalena',
+      Color(0xFF795036),
+    ),
     'WAITER': ('Waiter', 'Olá, Operador', Color(0xFF795036)),
-    'TICKETMAN': ('Ticketman', 'Ticketman', Color(0xFF6B3CB0)),
+    'TICKETMAN': ('Ticket Checker', 'Olá, Ticket Checker 1', Color(0xFF6B3CB0)),
     'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
-    'MOTOBOY': ('Motoboy', 'Motoboy', Color(0xFFAA4A09)),
+    'MOTOBOY': ('Courier', 'Olá, Courier 1 - Oh! Madalena', Color(0xFFAA4A09)),
   };
 
   for (final MapEntry(key: cargo, value: (opcao, titulo, cor))
@@ -108,7 +123,12 @@ void main() {
             'access_token': 'token-ficticio',
             'dscargo': cargo,
             'usuario_id': 7,
-            'nmusuario': 'Operador',
+            'nmusuario': switch (cargo) {
+              'BARMAN' => 'Barman 1 - Oh! Madalena',
+              'MOTOBOY' => 'Motoboy 1 - Oh! Madalena',
+              'TICKETMAN' => 'Ticketgirl 1',
+              _ => 'Operador',
+            },
           },
           '/usuarios/7/loja' => {
             'nmloja': 'Oh! Madalena',
@@ -255,7 +275,8 @@ void main() {
         }
         return http.Response('{"nmloja":"Loja de teste"}', 200);
       });
-      const divergencia = 'Você possui cadastro de Barman e escolheu Motoboy.';
+      const divergencia =
+          'Você possui cadastro de Bartender e escolheu Courier.';
 
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
@@ -270,7 +291,7 @@ void main() {
         expect(find.text('Selecione seu cargo.'), findsOneWidget);
         expect(tentativas, 0);
 
-        await escolherCargo(tester, 'Motoboy');
+        await escolherCargo(tester, 'Courier');
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
         expect(find.text('E-mail ou senha inválidos.'), findsOneWidget);
@@ -285,11 +306,11 @@ void main() {
         expect(await StorageService.getLojaId(), isNull);
         expect(find.text('Entrar'), findsOneWidget);
 
-        await escolherCargo(tester, 'Barman');
+        await escolherCargo(tester, 'Bartender');
         expect(find.text(divergencia), findsNothing);
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
-        expect(find.text('Olá, Barman'), findsOneWidget);
+        expect(find.text('Olá, Bartender'), findsOneWidget);
         expect(find.text('Loja de teste'), findsOneWidget);
         expect(
           tester.getRect(find.text('Loja de teste')).top,
