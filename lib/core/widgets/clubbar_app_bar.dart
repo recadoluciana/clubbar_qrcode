@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/api_config.dart';
+import '../theme/app_theme.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String titulo;
@@ -27,6 +28,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final marca = Theme.of(context).extension<MarcaOperacional>();
     return AppBar(
       elevation: 0,
       centerTitle: centralizarTitulo,
@@ -50,9 +52,10 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/coruja.png',
-            width: 29,
-            height: 33,
+            marca?.coruja ?? 'assets/images/coruja.png',
+            width: marca == null ? 29 : 44,
+            height: marca == null ? 33 : 44,
+            excludeFromSemantics: true,
             fit: BoxFit.contain,
           ),
           const SizedBox(width: 8),
