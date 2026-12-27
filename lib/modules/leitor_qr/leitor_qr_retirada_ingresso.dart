@@ -5,7 +5,6 @@ import 'package:audioplayers/audioplayers.dart';
 
 import '../../core/services/api_service.dart';
 import '../../core/config/api_config.dart';
-import '../../core/theme/clubbar_colors.dart';
 
 class LeitorQrRetiradaIngressoScreen extends StatefulWidget {
   final bool iniciarLeitura;
@@ -282,10 +281,10 @@ class _LeitorQrRetiradaIngressoScreenState
                     ),
                   )
                 else
-                  const Icon(
+                  Icon(
                     Icons.confirmation_number_outlined,
                     size: 70,
-                    color: ClubbarColors.primaria,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
 
                 const SizedBox(height: 10),
@@ -439,12 +438,11 @@ class _LeitorQrRetiradaIngressoScreenState
 
   @override
   Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         title: const Text('Leitor de ingresso'),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
         actions: [
           if (lendoQr)
             IconButton(
@@ -477,10 +475,7 @@ class _LeitorQrRetiradaIngressoScreenState
                     width: 260,
                     height: 260,
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: ClubbarColors.primaria,
-                        width: 4,
-                      ),
+                      border: Border.all(color: cores.primary, width: 4),
                       borderRadius: BorderRadius.circular(24),
                     ),
                   ),
@@ -498,7 +493,7 @@ class _LeitorQrRetiradaIngressoScreenState
                       final lanternaLigada = state.torchState == TorchState.on;
                       return Material(
                         color: lanternaLigada
-                            ? ClubbarColors.primaria
+                            ? cores.primary
                             : Colors.black.withValues(alpha: 0.72),
                         shape: const CircleBorder(),
                         child: IconButton(

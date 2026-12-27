@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services/auth_service.dart';
-import '../../core/services/storage_service.dart';
 import '../../core/theme/clubbar_colors.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
-import '../caixa/caixa_page.dart';
-import '../leitor_qr/barman_home_page.dart';
-import '../leitor_qr/ticketman_home_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -40,33 +36,6 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _carregando = true);
     try {
       await AuthService.login(email, senha);
-      final cargo = (await StorageService.getCargo() ?? '')
-          .trim()
-          .toUpperCase();
-      final Widget? destino = cargo == 'TICKETMAN'
-          ? const TicketmanHomePage()
-          : cargo == 'CASHIER'
-          ? const CaixaPage()
-          : cargo == 'BARMAN' || cargo == 'WAITER' || cargo == 'MOTOBOY'
-          ? const BarmanHomePage()
-          : null;
-
-      if (destino == null) {
-        await StorageService.clearToken();
-        if (mounted) {
-          AppSnackBar.erro(
-            context,
-            'Este aplicativo é exclusivo para Barman, Waiter, Motoboy, Ticketman e Cashier.',
-          );
-        }
-        return;
-      }
-
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => destino),
-        (_) => false,
-      );
     } catch (e) {
       if (mounted) {
         AppSnackBar.erro(context, e.toString().replaceFirst('Exception: ', ''));

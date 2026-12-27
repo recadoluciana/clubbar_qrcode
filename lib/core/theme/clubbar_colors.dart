@@ -6,16 +6,8 @@ class ClubbarColors {
   static const Color preto = Color(0xFF000000);
   static const Color branco = Color(0xFFFFFFFF);
 
-  // Identidade visual do Clubbar Partner: verde remete a crescimento,
-  // vendas e controle financeiro. Os aliases antigos foram mantidos para
-  // que todas as telas existentes adotem a nova paleta de forma consistente.
+  // Cor da tela de login, antes da identificação do cargo.
   static const Color primaria = Color(0xFF1F8A4C);
-  static const Color primariaClaro = Color(0xFFDDF4E5);
-  static const Color primariaEscuro = Color(0xFF14532D);
-
-  static const Color ambar = primaria;
-  static const Color ambarClaro = primariaClaro;
-  static const Color ambarEscuro = primariaEscuro;
 
   static const Color fundo = Color(0xFFF6F6F6);
   static const Color fundoCard = Color(0xFFFFFFFF);

@@ -122,7 +122,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
             children: [
               const Icon(
                 Icons.warning_amber_rounded,
-                color: ClubbarColors.primaria,
+                color: ClubbarColors.aviso,
                 size: 90,
               ),
               const SizedBox(width: 15),
@@ -163,10 +163,6 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ClubbarColors.primaria,
-                foregroundColor: Colors.black,
-              ),
               child: const Text('Fechar'),
             ),
           ],
@@ -1081,17 +1077,18 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   }
 
   Widget _placeholderProduto() {
+    final cores = Theme.of(context).colorScheme;
     return Container(
       width: 150,
       height: 150,
       decoration: BoxDecoration(
-        color: ClubbarColors.primaria.withValues(alpha: 0.16),
+        color: cores.primaryContainer,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Icon(
         Icons.local_bar_rounded,
         size: 72,
-        color: ClubbarColors.primariaEscuro,
+        color: cores.onPrimaryContainer,
       ),
     );
   }
@@ -1115,7 +1112,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
             width: 39,
             height: 39,
             decoration: BoxDecoration(
-              color: ClubbarColors.primaria.withValues(alpha: 0.14),
+              color: Theme.of(context).colorScheme.primaryContainer,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icone, color: Colors.black87, size: 21),
@@ -1150,6 +1147,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
   }
 
   Widget _areaLeitura() {
+    final cores = Theme.of(context).colorScheme;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1185,7 +1183,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
             width: 270,
             height: 270,
             decoration: BoxDecoration(
-              border: Border.all(color: ClubbarColors.primaria, width: 4),
+              border: Border.all(color: cores.primary, width: 4),
               borderRadius: BorderRadius.circular(24),
             ),
           ),
@@ -1204,7 +1202,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
               final lanternaLigada = state.torchState == TorchState.on;
               return Material(
                 color: lanternaLigada
-                    ? ClubbarColors.primaria
+                    ? cores.primary
                     : Colors.black.withValues(alpha: 0.72),
                 shape: const CircleBorder(),
                 child: IconButton(
@@ -1254,9 +1252,7 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
           Container(
             color: Colors.black.withValues(alpha: 0.28),
             alignment: Alignment.center,
-            child: const CircularProgressIndicator(
-              color: ClubbarColors.primaria,
-            ),
+            child: const CircularProgressIndicator(),
           ),
       ],
     );
@@ -1272,8 +1268,6 @@ class _LeitorQrRetiradaScreenState extends State<LeitorQrRetiradaScreen> {
           'Leitor de produto',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
         centerTitle: true,
         actions: [
           IconButton(

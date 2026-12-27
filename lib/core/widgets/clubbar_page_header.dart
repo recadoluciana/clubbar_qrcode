@@ -24,24 +24,25 @@ class ClubbarPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: padding,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF8FD3A8),
-            ClubbarColors.primariaClaro,
+            cores.primaryFixedDim,
+            cores.primaryContainer,
             ClubbarColors.fundo,
           ],
         ),
-        borderRadius: BorderRadius.only(
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(22),
           bottomRight: Radius.circular(22),
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: ClubbarColors.sombra,
             blurRadius: 8,
@@ -61,10 +62,10 @@ class ClubbarPageHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style:
                         tituloStyle ??
-                        const TextStyle(
+                        TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
-                          color: ClubbarColors.primariaEscuro,
+                          color: cores.onPrimaryContainer,
                         ),
                   ),
               const SizedBox(height: 4),

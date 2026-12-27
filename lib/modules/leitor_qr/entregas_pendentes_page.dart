@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services/api_service.dart';
-import '../../core/theme/clubbar_colors.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import '../../core/widgets/clubbar_page_header.dart';
 
@@ -102,11 +101,7 @@ class _EntregasPendentesPageState extends State<EntregasPendentesPage> {
                   (item) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFE1F5E8),
-                      child: Icon(
-                        Icons.shopping_bag_outlined,
-                        color: Color(0xFF18763B),
-                      ),
+                      child: Icon(Icons.shopping_bag_outlined),
                     ),
                     title: Text(
                       '${item['nome'] ?? 'Produto'}',
@@ -261,11 +256,7 @@ class _EntregasPendentesPageState extends State<EntregasPendentesPage> {
           ),
           Expanded(
             child: _carregando
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: ClubbarColors.primaria,
-                    ),
-                  )
+                ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
                     onRefresh: _carregar,
                     child: _erro != null

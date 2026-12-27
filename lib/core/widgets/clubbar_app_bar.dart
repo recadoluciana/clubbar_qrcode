@@ -22,8 +22,6 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: Colors.black,
-      foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
       toolbarHeight: 60,

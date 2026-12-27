@@ -357,6 +357,7 @@ class _CaixaPageState extends State<CaixaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
     final appBar = ClubbarAppBar(
       mostrarSair: true,
       onSair: _ocupado ? null : () => StorageService.clearToken(),
@@ -406,7 +407,9 @@ class _CaixaPageState extends State<CaixaPage> {
               children: [
                 Text(
                   'Frente de caixa',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: tema.textTheme.headlineSmall?.copyWith(
+                    color: tema.colorScheme.primary,
+                  ),
                 ),
                 if (_loja['nmloja'] != null) Text('${_loja['nmloja']}'),
                 if (_erroCarregamento case final erro?)

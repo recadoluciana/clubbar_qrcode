@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../services/cargo_operacional.dart';
 import 'clubbar_colors.dart';
 
 class AppTheme {
-  static ThemeData get light {
+  static ThemeData paraCargo(CargoOperacional? cargo) {
+    final cor = switch (cargo) {
+      CargoOperacional.barman ||
+      CargoOperacional.waiter => const Color(0xFF795036),
+      CargoOperacional.ticketman => const Color(0xFF6B3CB0),
+      CargoOperacional.cashier => const Color(0xFFB32630),
+      CargoOperacional.motoboy => const Color(0xFFAA4A09),
+      null => ClubbarColors.primaria,
+    };
+    final cores = ColorScheme.fromSeed(
+      seedColor: cor,
+    ).copyWith(primary: cor, onPrimary: Colors.white);
     final tipografia = ThemeData.light().typography;
     return ThemeData(
       useMaterial3: true,
@@ -14,15 +26,14 @@ class AppTheme {
         englishLike: tipografia.englishLike.apply(fontSizeFactor: 0.92),
       ),
 
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: ClubbarColors.primaria,
-        brightness: Brightness.light,
-      ),
+      colorScheme: cores,
 
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+      appBarTheme: AppBarTheme(
+        backgroundColor: cargo == null ? Colors.black : cores.primary,
+        foregroundColor: cores.onPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
       ),
 
@@ -34,39 +45,37 @@ class AppTheme {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: ClubbarColors.primaria, width: 2),
+          borderSide: BorderSide(color: cores.primary, width: 2),
         ),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: ClubbarColors.primaria,
-          foregroundColor: Colors.white,
+          backgroundColor: cores.primary,
+          foregroundColor: cores.onPrimary,
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
         ),
       ),
 
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: ClubbarColors.primaria,
-          foregroundColor: Colors.white,
+          backgroundColor: cores.primary,
+          foregroundColor: cores.onPrimary,
           textStyle: const TextStyle(fontSize: 13),
         ),
       ),
 
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: ClubbarColors.primaria,
-        foregroundColor: Colors.white,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: cores.primary,
+        foregroundColor: cores.onPrimary,
       ),
 
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: ClubbarColors.primaria,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: cores.primary),
 
-      navigationBarTheme: const NavigationBarThemeData(
-        indicatorColor: ClubbarColors.primariaClaro,
+      navigationBarTheme: NavigationBarThemeData(
+        indicatorColor: cores.primaryContainer,
         iconTheme: WidgetStatePropertyAll(
-          IconThemeData(color: ClubbarColors.primariaEscuro),
+          IconThemeData(color: cores.onPrimaryContainer),
         ),
       ),
     );

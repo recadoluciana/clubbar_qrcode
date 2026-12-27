@@ -7,7 +7,6 @@ import '../../core/services/storage_service.dart';
 import '../../core/theme/clubbar_colors.dart';
 import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
-import '../auth/login_page.dart';
 import 'entregas_pendentes_page.dart';
 import 'leitor_qr_retirada_page.dart';
 import 'produtos_em_producao_page.dart';
@@ -226,13 +225,6 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     if (confirmar != true) return;
 
     await StorageService.clearToken();
-
-    if (!mounted) return;
-
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (route) => false,
-    );
   }
 
   Widget _logoDaLoja() {
@@ -260,16 +252,17 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   }
 
   Widget _cardLoja() {
+    final cores = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF8FD3A8),
-            ClubbarColors.primariaClaro,
+            cores.primaryFixedDim,
+            cores.primaryContainer,
             ClubbarColors.fundo,
           ],
         ),
@@ -290,7 +283,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: ClubbarColors.primariaClaro, width: 3),
+              border: Border.all(color: cores.primaryContainer, width: 3),
             ),
             child: ClipOval(child: _logoDaLoja()),
           ),
@@ -331,7 +324,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
         child: GestureDetector(
           onTap: onTap,
           child: Container(
-            height: 98,
+            constraints: const BoxConstraints(minHeight: 98),
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             decoration: BoxDecoration(
@@ -340,6 +333,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
               border: Border.all(color: cor.withValues(alpha: 0.30)),
             ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icone, color: cor, size: 18),
@@ -394,10 +388,9 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
   }
 
   Widget _conteudo() {
+    final cores = Theme.of(context).colorScheme;
     if (carregando) {
-      return const Center(
-        child: CircularProgressIndicator(color: ClubbarColors.primaria),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (erro != null) {
@@ -437,10 +430,6 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
               onPressed: carregarDados,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Tentar novamente'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ClubbarColors.primaria,
-                foregroundColor: Colors.white,
-              ),
             ),
           ],
         ),
@@ -466,7 +455,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    color: cores.primary,
                   ),
                 ),
 
@@ -519,11 +508,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: ClubbarColors.primaria,
-                        side: const BorderSide(
-                          color: ClubbarColors.primaria,
-                          width: 1.5,
-                        ),
+                        side: BorderSide(color: cores.primary, width: 1.5),
                       ),
                     ),
                   ),
