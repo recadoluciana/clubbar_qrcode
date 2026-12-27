@@ -22,9 +22,28 @@ void main() {
       tester,
     ) async {
       configurarSessaoCashier(tester);
+      if (pix) {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 800);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+      }
       var status = '';
       var quantidade = 0;
       var cobrancas = 0;
+      var consultasNaPoint = 0;
+      var segundosRestantes = pix ? 2 : 120;
+      Map<String, Object?> resumo() => {
+        'id': 11,
+        'status': status,
+        'venda_id': status == 'PAGO' ? 89 : null,
+        'valor': 6,
+        'segundos_restantes': status == 'PAGO' ? null : segundosRestantes,
+        if (pix) 'meio': 'PIX',
+        'itens': [
+          {'nome': 'Água', 'quantidade': 1, 'subtotal': 6},
+        ],
+      };
       final client = MockClient((request) async {
         final rota = request.url.path;
         Object corpo = {};
@@ -40,7 +59,7 @@ void main() {
               'produto_id': 10,
               'nome': 'Água',
               'preco': 6,
-              'saldo': 4,
+              'saldo': status == 'PAGO' ? 3 : 4,
               'reservado': 0,
             },
           ];
@@ -67,20 +86,16 @@ void main() {
             if (pix) 'meio': 'PIX',
           });
           status = 'PENDENTE';
-          corpo = {'id': 11, 'status': status, if (pix) 'meio': 'PIX'};
+          corpo = resumo();
         } else if (rota == '/caixa/checkout/point/11') {
-          status = 'PAGO';
-          quantidade = 0;
-          corpo = {'id': 11, 'status': status, 'venda_id': 89};
+          consultasNaPoint++;
+          if (!pix) {
+            status = 'PAGO';
+            quantidade = 0;
+          }
+          corpo = resumo();
         } else if (rota == '/caixa/checkout/point/ultimo') {
-          corpo = {
-            if (status.isNotEmpty) ...{
-              'id': 11,
-              'status': status,
-              'venda_id': 89,
-              if (pix) 'meio': 'PIX',
-            },
-          };
+          corpo = status.isEmpty ? {} : resumo();
         } else {
           fail('Rota fora da simulação: $rota');
         }
@@ -118,16 +133,48 @@ void main() {
           isNull,
         );
         if (pix) {
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(seconds: 6));
-            await tester.pumpAndSettle();
-          }
+          expect(find.text('Tempo para pagar · 00:02'), findsOneWidget);
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.text('Tempo para pagar · 00:01'), findsOneWidget);
+          segundosRestantes = 0;
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+          expect(find.text('Conferindo o resultado na Point…'), findsOneWidget);
+          expect(find.text('Iniciar outra venda'), findsNothing);
+          expect(consultasNaPoint, 1);
+          status = 'PAGO';
+          quantidade = 0;
+          await tester.pump(const Duration(seconds: 4));
+          await tester.pumpAndSettle();
         } else {
           await tester.tap(find.text('Consultar pagamento'));
           await tester.pumpAndSettle();
         }
-        expect(find.text('Pagamento aprovado. Venda #89.'), findsOneWidget);
+        expect(find.text('Compra realizada com sucesso!'), findsOneWidget);
+        expect(find.text('Venda #89 · Loja de teste'), findsOneWidget);
+        expect(find.text('1 × Água'), findsOneWidget);
+        expect(find.text('Total pago'), findsOneWidget);
+        expect(find.text('Buscar produto'), findsNothing);
+        expect(cobrancas, 1);
+
+        if (pix) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(const ClubbarQRCodeApp());
+          await tester.pumpAndSettle();
+          expect(find.text('Compra realizada com sucesso!'), findsOneWidget);
+          expect(find.text('1 × Água'), findsOneWidget);
+        }
+        await tester.tap(find.text('Iniciar outra venda'));
+        await tester.pumpAndSettle();
+        expect(find.text('Buscar produto'), findsOneWidget);
         expect(find.text('1 × Água'), findsNothing);
+        expect(find.textContaining('3 disponíveis'), findsOneWidget);
+        expect(find.text('Compra realizada com sucesso!'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(const ClubbarQRCodeApp());
+        await tester.pumpAndSettle();
+        expect(find.text('Compra realizada com sucesso!'), findsNothing);
+        expect(find.byTooltip('Adicionar ao pedido'), findsOneWidget);
         expect(cobrancas, 1);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
