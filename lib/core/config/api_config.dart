@@ -60,7 +60,7 @@ class ApiConfig {
     }
   }
 
-  static const String nomeApp = 'Clubbar X';
+  static const String nomeApp = 'Clubbar Work';
 
   static String buildUrl(String path) {
     final texto = path.trim();

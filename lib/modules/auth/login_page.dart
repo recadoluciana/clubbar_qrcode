@@ -61,20 +61,32 @@ class _LoginPageState extends State<LoginPage> {
       backgroundColor: ClubbarColors.fundo,
       appBar: AppBar(
         toolbarHeight: 60,
-        title: const ColorFiltered(
-          // Aplica o cinza da barra sob a arte. O fundo da imagem tem
-          // mais azul que vermelho, ao contrário da coruja e do lettering.
-          colorFilter: ColorFilter.matrix(<double>[
-            1, 0, 0, 0, 0, // Vermelho
-            0, 1, 0, 0, 0, // Verde
-            0, 0, 1, 0, 0, // Azul
-            20, 0, -20, 1, 0, // Opacidade
-          ]),
-          child: Image(
-            image: AssetImage('assets/images/clubbar_x_topbar.png'),
-            height: 58,
-            fit: BoxFit.contain,
-            semanticLabel: ApiConfig.nomeApp,
+        title: Semantics(
+          label: ApiConfig.nomeApp,
+          excludeSemantics: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ColorFiltered(
+                  // Mescla o fundo preto da marca com o cinza da barra.
+                  colorFilter: ColorFilter.mode(
+                    cores.primary,
+                    BlendMode.screen,
+                  ),
+                  child: const Image(
+                    image: AssetImage('assets/images/clubbar_wordmark.png'),
+                    height: 34,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                const Text(
+                  'Work',
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -51,7 +51,7 @@ void main() {
     );
   });
 
-  testWidgets('A logomarca do Clubbar X se integra à barra cinza', (
+  testWidgets('A logomarca do Clubbar Work se integra à barra cinza', (
     tester,
   ) async {
     configurarSessaoVazia(tester);
@@ -61,7 +61,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    const marca = AssetImage('assets/images/clubbar_x_topbar.png');
+    const marca = AssetImage('assets/images/clubbar_wordmark.png');
     final logo = find.image(marca);
     await tester.runAsync(() => precacheImage(marca, tester.element(logo)));
     await tester.pumpAndSettle();
@@ -84,10 +84,11 @@ void main() {
       );
     }
 
-    final topoLogo = area.top.ceil() + 4;
-    expect(pixel(area.left.ceil() + 4, topoLogo), pixel(4, topoLogo));
+    final topoLogo = area.top.ceil() + 1;
+    expect(pixel(area.left.ceil() + 1, topoLogo), pixel(4, topoLogo));
     expect(pixel(4, topoLogo), const Color(0xFF374151));
-    expect(tester.widget<Image>(logo).semanticLabel, 'Clubbar X');
+    expect(find.bySemanticsLabel('Clubbar Work'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Work'), findsOneWidget);
     final pixelsCentrais = [
       for (var x = area.left.ceil(); x < area.right.floor(); x++)
         pixel(x, area.center.dy.round()),
@@ -101,14 +102,18 @@ void main() {
       'Olá, Bartender 1 - Oh! Madalena',
       Color(0xFF795036),
     ),
-    'WAITER': ('Server', 'Olá, Server 1', Color(0xFF795036)),
+    'WAITER': ('Table Attendant', 'Olá, Table Attendant 1', Color(0xFF795036)),
     'TICKETMAN': (
       'Ticket Checker',
       'Olá, Ticket Checker 1 - Copo a Copo',
       Color(0xFF6B3CB0),
     ),
     'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
-    'MOTOBOY': ('Courier', 'Olá, Courier 1 - Oh! Madalena', Color(0xFFAA4A09)),
+    'MOTOBOY': (
+      'Delivery Rider',
+      'Olá, Delivery Rider 1 - Oh! Madalena',
+      Color(0xFFAA4A09),
+    ),
   };
 
   for (final MapEntry(key: cargo, value: (opcao, titulo, cor))
@@ -141,8 +146,8 @@ void main() {
             'usuario_id': 7,
             'nmusuario': switch (cargo) {
               'BARMAN' => 'Barman 1 - Oh! Madalena',
-              'WAITER' => 'Waitress 1',
-              'MOTOBOY' => 'Motoboy 1 - Oh! Madalena',
+              'WAITER' => 'Server 1',
+              'MOTOBOY' => 'Courier 1 - Oh! Madalena',
               'TICKETMAN' => 'Ticketgirl 1 - Copo a Copo',
               _ => 'Operador',
             },
@@ -214,7 +219,7 @@ void main() {
           tester.getRect(logoDaLoja).top,
           greaterThanOrEqualTo(tester.getRect(barra).bottom + 16),
         );
-        expect(find.text('Clubbar X'), findsNothing);
+        expect(find.widgetWithText(AppBar, 'Work'), findsNothing);
         expect(find.text('Barman/Waiter'), findsNothing);
         if (cargo != 'CASHIER') {
           expect(
@@ -230,7 +235,7 @@ void main() {
         final logo = find.descendant(
           of: find.byType(AppBar),
           matching: find.image(
-            const AssetImage('assets/images/clubbar_x_topbar.png'),
+            const AssetImage('assets/images/clubbar_wordmark.png'),
           ),
         );
         expect(logo, findsOneWidget);
@@ -350,7 +355,7 @@ void main() {
         return http.Response('{"nmloja":"Loja de teste"}', 200);
       });
       const divergencia =
-          'Você possui cadastro de Bartender e escolheu Courier.';
+          'Você possui cadastro de Bartender e escolheu Delivery Rider.';
 
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
@@ -365,7 +370,7 @@ void main() {
         expect(find.text('Selecione seu cargo.'), findsOneWidget);
         expect(tentativas, 0);
 
-        await escolherCargo(tester, 'Courier');
+        await escolherCargo(tester, 'Delivery Rider');
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
         expect(find.text('Identificação ou senha inválida.'), findsOneWidget);
