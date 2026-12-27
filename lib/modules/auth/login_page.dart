@@ -13,7 +13,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _email = TextEditingController();
+  final _identificacao = TextEditingController();
   final _senha = TextEditingController();
   CargoOperacional? _cargoSelecionado;
   String? _erro;
@@ -22,7 +22,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
-    _email.dispose();
+    _identificacao.dispose();
     _senha.dispose();
     super.dispose();
   }
@@ -34,10 +34,10 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => _erro = 'Selecione seu cargo.');
       return;
     }
-    final email = _email.text.trim();
+    final identificacao = _identificacao.text.trim();
     final senha = _senha.text;
-    if (email.isEmpty || senha.isEmpty) {
-      setState(() => _erro = 'Informe e-mail e senha.');
+    if (identificacao.isEmpty || senha.isEmpty) {
+      setState(() => _erro = 'Informe a identificação e a senha.');
       return;
     }
 
@@ -46,7 +46,7 @@ class _LoginPageState extends State<LoginPage> {
       _erro = null;
     });
     try {
-      await AuthService.login(email, senha, cargoSelecionado: cargo);
+      await AuthService.login(identificacao, senha, cargoSelecionado: cargo);
     } on AuthException catch (erro) {
       if (mounted) setState(() => _erro = erro.message);
     } finally {
@@ -132,13 +132,15 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 14),
                   TextField(
-                    controller: _email,
+                    controller: _identificacao,
                     enabled: !_carregando,
-                    keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.username],
                     decoration: const InputDecoration(
-                      labelText: 'E-mail',
-                      prefixIcon: Icon(Icons.mail_outline_rounded),
+                      labelText: 'Identificação',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                   ),
                   const SizedBox(height: 14),

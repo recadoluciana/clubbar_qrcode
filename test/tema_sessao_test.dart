@@ -120,6 +120,12 @@ void main() {
       final consultasProdutos = <String>[];
       const caminhoLogo = '/uploads/logo-madalena.png';
       final client = MockClient((request) async {
+        if (request.url.path == '/auth/loginuser') {
+          expect(jsonDecode(request.body), {
+            'identificacao': '${cargo.toLowerCase()}-om-7',
+            'senha': 'senha-ficticia',
+          });
+        }
         if (request.url.path.startsWith('/entregas/controle-bar/produtos/')) {
           consultasProdutos.add(request.url.pathSegments.last);
         }
@@ -222,7 +228,7 @@ void main() {
           ),
         );
         expect(logo, findsOneWidget);
-        expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
+        expect(find.widgetWithText(TextField, 'Identificação'), findsOneWidget);
         expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
         final corLogin = corAtual(find.text('Cargo'));
         expect(corLogin, const Color(0xFF374151));
@@ -232,7 +238,7 @@ void main() {
         expect(corAtual(find.text('Entrar')), corLogin);
         await tester.enterText(
           find.byType(TextField).first,
-          'caixa@example.com',
+          '$cargo-OM-7',
         );
         await tester.enterText(find.byType(TextField).last, 'senha-ficticia');
         await tester.tap(find.text('Entrar'));
@@ -291,6 +297,8 @@ void main() {
         if (requisicao.url.path == '/auth/loginuser') {
           tentativas++;
           final dados = jsonDecode(requisicao.body) as Map;
+          expect(dados['email'], 'operador@example.com');
+          expect(dados.containsKey('identificacao'), isFalse);
           if (dados['senha'] != 'senha-ficticia') {
             return http.Response('{}', 401);
           }
@@ -325,7 +333,7 @@ void main() {
         await escolherCargo(tester, 'Courier');
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
-        expect(find.text('E-mail ou senha inválidos.'), findsOneWidget);
+        expect(find.text('Identificação ou senha inválida.'), findsOneWidget);
         expect(find.text(divergencia), findsNothing);
 
         await tester.enterText(find.byType(TextField).last, 'senha-ficticia');
