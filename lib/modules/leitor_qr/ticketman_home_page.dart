@@ -2,13 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../core/config/api_config.dart';
-import '../../core/services/api_service.dart';
-import '../leitor_qr/ticketman_eventos_page.dart';
 import '../../core/services/storage_service.dart';
-import '../../core/theme/clubbar_colors.dart';
 import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
+import 'ticketman_eventos_page.dart';
 
 class TicketmanHomePage extends StatefulWidget {
   const TicketmanHomePage({super.key});
@@ -18,11 +15,8 @@ class TicketmanHomePage extends StatefulWidget {
 }
 
 class _TicketmanHomePageState extends State<TicketmanHomePage> {
-  String nomeUsuario = '';
-  String nomeLoja = '';
-  String logoLoja = '';
+  String nomeUsuario = 'Ticketman';
   String dataHoraAtual = '';
-  bool carregandoLoja = true;
 
   Timer? _timer;
 
@@ -34,122 +28,10 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
     iniciarRelogio();
   }
 
-  String _montarUrlImagem(String caminho) {
-    final valor = caminho.trim();
-
-    if (valor.isEmpty) return '';
-
-    if (valor.startsWith('http://') || valor.startsWith('https://')) {
-      return valor;
-    }
-
-    return valor.startsWith('/')
-        ? '${ApiConfig.baseUrl}$valor'
-        : '${ApiConfig.baseUrl}/$valor';
-  }
-
   Future<void> carregarDados() async {
     final nome = await StorageService.getNomeUsuario();
-    final usuarioId = await StorageService.getUsuarioId();
-
-    String nomeLojaRecebido = '';
-    String caminhoLogo = '';
-
-    if (usuarioId != null && usuarioId > 0) {
-      try {
-        final dadosLoja = await ApiService.buscarLojaDoUsuario(
-          usuarioId: usuarioId,
-        );
-        nomeLojaRecebido = (dadosLoja['nmloja'] ?? '').toString().trim();
-        caminhoLogo = (dadosLoja['urllogoloja'] ?? '').toString().trim();
-      } catch (_) {
-        // A leitura de ingressos continua disponível mesmo se a loja falhar.
-      }
-    }
-
-    if (!mounted) return;
-
-    setState(() {
-      nomeUsuario = nome?.trim().isNotEmpty == true
-          ? nome!.trim()
-          : 'Ticketman';
-      nomeLoja = nomeLojaRecebido.isNotEmpty
-          ? nomeLojaRecebido
-          : 'Estabelecimento não identificado';
-      logoLoja = _montarUrlImagem(caminhoLogo);
-      carregandoLoja = false;
-    });
-  }
-
-  Widget _logoDaLoja() {
-    final placeholder = Icon(
-      Icons.storefront_rounded,
-      size: 44,
-      color: Theme.of(context).colorScheme.onPrimaryContainer,
-    );
-
-    if (logoLoja.isEmpty) return placeholder;
-
-    return Image.network(
-      logoLoja,
-      width: 88,
-      height: 88,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => placeholder,
-    );
-  }
-
-  Widget _cardLoja() {
-    final cores = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            cores.primaryFixedDim,
-            cores.primaryContainer,
-            ClubbarColors.fundo,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 94,
-            height: 94,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: cores.primaryContainer, width: 3),
-            ),
-            child: ClipOval(child: _logoDaLoja()),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            nomeLoja,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w900,
-              color: Colors.black,
-            ),
-          ),
-        ],
-      ),
-    );
+    if (!mounted || nome == null || nome.trim().isEmpty) return;
+    setState(() => nomeUsuario = nome.trim());
   }
 
   void iniciarRelogio() {
@@ -191,16 +73,6 @@ class _TicketmanHomePageState extends State<TicketmanHomePage> {
             constraints: const BoxConstraints(maxWidth: 450),
             child: Column(
               children: [
-                if (carregandoLoja)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(),
-                  )
-                else
-                  _cardLoja(),
-
-                const SizedBox(height: 28),
-
                 Text(
                   'Ticketman',
                   style: TextStyle(

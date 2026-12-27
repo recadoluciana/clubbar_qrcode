@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../core/config/api_config.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/storage_service.dart';
-import '../../core/theme/clubbar_colors.dart';
 import '../../core/utils/horario_brasil.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import 'entregas_pendentes_page.dart';
@@ -12,7 +10,9 @@ import 'leitor_qr_retirada_page.dart';
 import 'produtos_em_producao_page.dart';
 
 class BarmanHomePage extends StatefulWidget {
-  const BarmanHomePage({super.key});
+  const BarmanHomePage({super.key, this.onAtualizarLoja});
+
+  final Future<void> Function()? onAtualizarLoja;
 
   @override
   State<BarmanHomePage> createState() => _BarmanHomePageState();
@@ -21,8 +21,6 @@ class BarmanHomePage extends StatefulWidget {
 class _BarmanHomePageState extends State<BarmanHomePage> {
   String nomeUsuario = 'Barman';
   String cargoUsuario = 'BARMAN';
-  String nomeLoja = '';
-  String logoLoja = '';
   String dataHoraAtual = '';
   Map<String, dynamic> resumo = const {};
 
@@ -82,22 +80,6 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     }
   }
 
-  String _montarUrlImagem(String caminho) {
-    final valor = caminho.trim();
-
-    if (valor.isEmpty) {
-      return '';
-    }
-
-    if (valor.startsWith('http://') || valor.startsWith('https://')) {
-      return valor;
-    }
-
-    return valor.startsWith('/')
-        ? '${ApiConfig.baseUrl}$valor'
-        : '${ApiConfig.baseUrl}/$valor';
-  }
-
   Future<void> carregarDados() async {
     if (mounted) {
       setState(() {
@@ -115,17 +97,10 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
         throw Exception('Usuário não identificado. Faça login novamente.');
       }
 
-      final dadosLoja = await ApiService.buscarLojaDoUsuario(
-        usuarioId: usuarioId,
-      );
       final cargoNormalizado = (cargo ?? 'BARMAN').trim().toUpperCase();
       final dadosResumo = cargoNormalizado == 'MOTOBOY'
           ? const <String, dynamic>{}
           : await ApiService.resumoControleBar();
-
-      final nomeLojaRecebido = (dadosLoja['nmloja'] ?? '').toString().trim();
-
-      final caminhoLogo = (dadosLoja['urllogoloja'] ?? '').toString().trim();
 
       if (!mounted) return;
 
@@ -133,11 +108,6 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
         nomeUsuario = nome?.trim().isNotEmpty == true ? nome!.trim() : 'Barman';
         cargoUsuario = cargoNormalizado;
 
-        nomeLoja = nomeLojaRecebido.isNotEmpty
-            ? nomeLojaRecebido
-            : 'Estabelecimento não identificada';
-
-        logoLoja = _montarUrlImagem(caminhoLogo);
         resumo = dadosResumo;
 
         carregando = false;
@@ -151,6 +121,13 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
         carregando = false;
       });
     }
+  }
+
+  Future<void> _atualizarTela() async {
+    await Future.wait([
+      carregarDados(),
+      if (widget.onAtualizarLoja case final atualizarLoja?) atualizarLoja(),
+    ]);
   }
 
   Future<void> abrirLeitorQr() async {
@@ -225,85 +202,6 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     if (confirmar != true) return;
 
     await StorageService.clearToken();
-  }
-
-  Widget _logoDaLoja() {
-    Widget placeholder() {
-      return const Icon(
-        Icons.storefront_rounded,
-        size: 48,
-        color: Colors.black87,
-      );
-    }
-
-    if (logoLoja.isEmpty) {
-      return placeholder();
-    }
-
-    return Image.network(
-      logoLoja,
-      width: 94,
-      height: 94,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) {
-        return placeholder();
-      },
-    );
-  }
-
-  Widget _cardLoja() {
-    final cores = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            cores.primaryFixedDim,
-            cores.primaryContainer,
-            ClubbarColors.fundo,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 94,
-            height: 94,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: cores.primaryContainer, width: 3),
-            ),
-            child: ClipOval(child: _logoDaLoja()),
-          ),
-
-          const SizedBox(height: 12),
-
-          Text(
-            nomeLoja,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w900,
-              color: Colors.black,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   int _numeroResumo(String campo) {
@@ -395,7 +293,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
 
     if (erro != null) {
       return RefreshIndicator(
-        onRefresh: carregarDados,
+        onRefresh: _atualizarTela,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(24),
@@ -411,7 +309,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
             const SizedBox(height: 16),
 
             const Text(
-              'Não foi possível carregar o estabelecimento',
+              'Não foi possível carregar a operação',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
             ),
@@ -427,7 +325,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
             const SizedBox(height: 20),
 
             ElevatedButton.icon(
-              onPressed: carregarDados,
+              onPressed: _atualizarTela,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Tentar novamente'),
             ),
@@ -437,7 +335,7 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
     }
 
     return RefreshIndicator(
-      onRefresh: carregarDados,
+      onRefresh: _atualizarTela,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
@@ -446,20 +344,17 @@ class _BarmanHomePageState extends State<BarmanHomePage> {
             constraints: const BoxConstraints(maxWidth: 450),
             child: Column(
               children: [
-                _cardLoja(),
-
-                const SizedBox(height: 16),
-
-                Text(
-                  cargoUsuario == 'MOTOBOY' ? 'Motoboy' : 'Barman/Waiter',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: cores.primary,
+                if (cargoUsuario == 'MOTOBOY') ...[
+                  Text(
+                    'Motoboy',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: cores.primary,
+                    ),
                   ),
-                ),
-
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
+                ],
 
                 Text(
                   'Olá, $nomeUsuario',

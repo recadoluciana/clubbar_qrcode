@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../config/api_config.dart';
 import '../theme/app_theme.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
-  static const double _altura = 180;
-  static const double _tamanhoCoruja = 132;
+  static const double _altura = 90;
+  static const double _tamanhoCoruja = 76;
 
-  final String titulo;
-  final bool centralizarTitulo;
   final bool mostrarVoltar;
   final bool mostrarSair;
   final VoidCallback? onVoltar;
@@ -17,8 +14,6 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const ClubbarAppBar({
     super.key,
-    this.titulo = ApiConfig.nomeApp,
-    this.centralizarTitulo = true,
     this.mostrarVoltar = false,
     this.mostrarSair = false,
     this.onVoltar,
@@ -42,10 +37,10 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
         side: BorderSide(color: corCargo, width: 2),
       ),
-      centerTitle: centralizarTitulo,
+      centerTitle: false,
       toolbarHeight: _altura,
       automaticallyImplyLeading: false,
-      titleSpacing: centralizarTitulo ? 8 : 16,
+      titleSpacing: mostrarVoltar ? 4 : 16,
 
       leading: mostrarVoltar
           ? IconButton(
@@ -59,40 +54,21 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      title: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: centralizarTitulo
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          children: [
-            Flexible(
-              child: Image.asset(
-                marca?.coruja ?? 'assets/images/coruja.png',
-                width: _tamanhoCoruja,
-                height: _tamanhoCoruja,
-                excludeFromSemantics: true,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              titulo,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.2,
-              ),
-            ),
-          ],
-        ),
+      title: Image.asset(
+        marca?.coruja ?? 'assets/images/coruja.png',
+        width: _tamanhoCoruja,
+        height: _tamanhoCoruja,
+        excludeFromSemantics: true,
+        fit: BoxFit.contain,
       ),
 
       actions: [
         if (actions != null) ...actions!,
+        if (marca != null)
+          Padding(
+            padding: EdgeInsets.only(right: mostrarSair ? 6 : 16),
+            child: _IdentidadeLoja(marca: marca),
+          ),
 
         if (mostrarSair)
           Padding(
@@ -104,6 +80,43 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _IdentidadeLoja extends StatelessWidget {
+  const _IdentidadeLoja({required this.marca});
+
+  final MarcaOperacional marca;
+
+  @override
+  Widget build(BuildContext context) {
+    final nome = marca.nomeLoja ?? '';
+    final url = marca.logoLoja ?? '';
+    final nomeSemImagem = Text(
+      nome,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+    );
+    if (nome.isEmpty && url.isEmpty) return const SizedBox.shrink();
+
+    return SizedBox(
+      width: 88,
+      height: 56,
+      child: Center(
+        child: url.isEmpty
+            ? nomeSemImagem
+            : Image.network(
+                url,
+                width: 88,
+                height: 56,
+                fit: BoxFit.contain,
+                semanticLabel: nome.isEmpty ? 'Logo do estabelecimento' : nome,
+                errorBuilder: (_, _, _) => nomeSemImagem,
+              ),
+      ),
     );
   }
 }

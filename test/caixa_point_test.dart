@@ -109,7 +109,7 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
-        expect(find.text('Clubbar Cashier'), findsOneWidget);
+        expect(find.text('Clubbar Cashier'), findsNothing);
         expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isFalse);
         final cabecalho = find.byType(ClubbarPageHeader);
         expect(
@@ -121,7 +121,7 @@ void main() {
         );
         expect(
           find.descendant(of: cabecalho, matching: find.text('Loja de teste')),
-          findsOneWidget,
+          findsNothing,
         );
         await tester.tap(find.byTooltip('Adicionar ao pedido'));
         await tester.pumpAndSettle();

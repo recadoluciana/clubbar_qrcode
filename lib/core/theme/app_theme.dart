@@ -4,7 +4,11 @@ import '../services/cargo_operacional.dart';
 import 'clubbar_colors.dart';
 
 class AppTheme {
-  static ThemeData paraCargo(CargoOperacional? cargo) {
+  static ThemeData paraCargo(
+    CargoOperacional? cargo, {
+    String? nomeLoja,
+    String? logoLoja,
+  }) {
     final cor = switch (cargo) {
       CargoOperacional.barman ||
       CargoOperacional.waiter => const Color(0xFF795036),
@@ -27,7 +31,10 @@ class AppTheme {
       ),
 
       colorScheme: cores,
-      extensions: [if (cargo != null) MarcaOperacional(cargo)],
+      extensions: [
+        if (cargo != null)
+          MarcaOperacional(cargo, nomeLoja: nomeLoja, logoLoja: logoLoja),
+      ],
 
       appBarTheme: AppBarTheme(
         backgroundColor: cores.primary,
@@ -88,15 +95,24 @@ class AppTheme {
 }
 
 class MarcaOperacional extends ThemeExtension<MarcaOperacional> {
-  const MarcaOperacional(this.cargo);
+  const MarcaOperacional(this.cargo, {this.nomeLoja, this.logoLoja});
 
   final CargoOperacional cargo;
+  final String? nomeLoja;
+  final String? logoLoja;
 
   String get coruja => 'assets/images/coruja_${cargo.name}.png';
 
   @override
-  MarcaOperacional copyWith({CargoOperacional? cargo}) =>
-      MarcaOperacional(cargo ?? this.cargo);
+  MarcaOperacional copyWith({
+    CargoOperacional? cargo,
+    String? nomeLoja,
+    String? logoLoja,
+  }) => MarcaOperacional(
+    cargo ?? this.cargo,
+    nomeLoja: nomeLoja ?? this.nomeLoja,
+    logoLoja: logoLoja ?? this.logoLoja,
+  );
 
   @override
   MarcaOperacional lerp(covariant MarcaOperacional? other, double t) =>

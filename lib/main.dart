@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'core/config/api_config.dart';
+import 'core/services/api_service.dart';
 import 'core/services/cargo_operacional.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
@@ -42,6 +43,9 @@ class _AppDaSessao extends StatefulWidget {
 class _AppDaSessaoState extends State<_AppDaSessao> {
   bool _carregando = true;
   CargoOperacional? _cargo;
+  String? _nomeLoja;
+  String? _logoLoja;
+  Future<void>? _consultaLoja;
 
   @override
   void initState() {
@@ -62,6 +66,29 @@ class _AppDaSessaoState extends State<_AppDaSessao> {
       _cargo = cargo;
       _carregando = false;
     });
+    if (cargo != null) await _atualizarLoja();
+  }
+
+  Future<void> _atualizarLoja() {
+    return _consultaLoja ??= _carregarLoja().whenComplete(() {
+      _consultaLoja = null;
+    });
+  }
+
+  Future<void> _carregarLoja() async {
+    final usuarioId = await StorageService.getUsuarioId();
+    if (!mounted || usuarioId == null || usuarioId <= 0) return;
+
+    try {
+      final loja = await ApiService.buscarLojaDoUsuario(usuarioId: usuarioId);
+      if (!mounted) return;
+      setState(() {
+        _nomeLoja = loja['nmloja']?.toString().trim();
+        _logoLoja = ApiConfig.buildUrl(loja['urllogoloja']?.toString() ?? '');
+      });
+    } catch (_) {
+      // A identificação visual da loja não bloqueia a operação.
+    }
   }
 
   @override
@@ -69,18 +96,26 @@ class _AppDaSessaoState extends State<_AppDaSessao> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: ApiConfig.nomeApp,
-      theme: AppTheme.paraCargo(_cargo),
+      theme: AppTheme.paraCargo(
+        _cargo,
+        nomeLoja: _nomeLoja,
+        logoLoja: _logoLoja,
+      ),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: _carregando
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : switch (_cargo) {
-              CargoOperacional.cashier => const CaixaPage(),
+              CargoOperacional.cashier => CaixaPage(
+                onAtualizarLoja: _atualizarLoja,
+              ),
               CargoOperacional.ticketman => const TicketmanHomePage(),
               CargoOperacional.barman ||
               CargoOperacional.waiter ||
-              CargoOperacional.motoboy => const BarmanHomePage(),
+              CargoOperacional.motoboy => BarmanHomePage(
+                onAtualizarLoja: _atualizarLoja,
+              ),
               null => const LoginPage(),
             },
     );

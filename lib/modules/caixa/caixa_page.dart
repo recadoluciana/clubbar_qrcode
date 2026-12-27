@@ -13,7 +13,9 @@ import '../../core/widgets/clubbar_page_header.dart';
 import 'caixa_venda_sucesso.dart';
 
 class CaixaPage extends StatefulWidget {
-  const CaixaPage({super.key});
+  const CaixaPage({super.key, this.onAtualizarLoja});
+
+  final Future<void> Function()? onAtualizarLoja;
 
   @override
   State<CaixaPage> createState() => _CaixaPageState();
@@ -360,14 +362,20 @@ class _CaixaPageState extends State<CaixaPage> {
   Widget build(BuildContext context) {
     final nomeLoja = _loja['nmloja']?.toString() ?? '';
     final appBar = ClubbarAppBar(
-      titulo: 'Clubbar Cashier',
-      centralizarTitulo: false,
       mostrarSair: true,
       onSair: _ocupado ? null : () => StorageService.clearToken(),
       actions: [
         IconButton(
           tooltip: 'Atualizar',
-          onPressed: _ocupado ? null : () => _executar(_carregar),
+          onPressed: _ocupado
+              ? null
+              : () async {
+                  await Future.wait([
+                    _executar(_carregar),
+                    if (widget.onAtualizarLoja case final atualizarLoja?)
+                      atualizarLoja(),
+                  ]);
+                },
           icon: const Icon(Icons.refresh),
         ),
       ],
@@ -403,7 +411,7 @@ class _CaixaPageState extends State<CaixaPage> {
       appBar: appBar,
       body: Column(
         children: [
-          ClubbarPageHeader(titulo: 'Frente de caixa', subtitulo: nomeLoja),
+          const ClubbarPageHeader(titulo: 'Frente de caixa'),
           if (_ocupado) const LinearProgressIndicator(),
           Expanded(
             child: ListView(

@@ -14,7 +14,7 @@ class ClubbarPageHeader extends StatelessWidget {
   const ClubbarPageHeader({
     super.key,
     required this.titulo,
-    required this.subtitulo,
+    this.subtitulo = '',
     this.tituloWidget,
     this.subtituloWidget,
     this.trailing,
@@ -68,19 +68,21 @@ class ClubbarPageHeader extends StatelessWidget {
                           color: cores.onPrimaryContainer,
                         ),
                   ),
-              const SizedBox(height: 4),
-              subtituloWidget ??
-                  Text(
-                    subtitulo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      height: 1.3,
-                      color: ClubbarColors.textoSecundario,
-                      fontWeight: FontWeight.w700,
+              if (subtituloWidget != null || subtitulo.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                subtituloWidget ??
+                    Text(
+                      subtitulo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: ClubbarColors.textoSecundario,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+              ],
             ],
           );
 
