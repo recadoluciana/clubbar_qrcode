@@ -9,6 +9,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
+import '../../core/widgets/clubbar_page_header.dart';
 import 'caixa_venda_sucesso.dart';
 
 class CaixaPage extends StatefulWidget {
@@ -357,8 +358,10 @@ class _CaixaPageState extends State<CaixaPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
+    final nomeLoja = _loja['nmloja']?.toString() ?? '';
     final appBar = ClubbarAppBar(
+      titulo: 'Clubbar Cashier',
+      centralizarTitulo: false,
       mostrarSair: true,
       onSair: _ocupado ? null : () => StorageService.clearToken(),
       actions: [
@@ -374,7 +377,7 @@ class _CaixaPageState extends State<CaixaPage> {
       return Scaffold(
         appBar: appBar,
         body: CaixaVendaSucesso(
-          loja: _loja['nmloja']?.toString() ?? '',
+          loja: nomeLoja,
           vendaId: _pagamento['venda_id'].toString(),
           valor: double.tryParse('${_pagamento['valor']}'),
           itens: (_pagamento['itens'] as List? ?? []).whereType<Map>().toList(),
@@ -400,18 +403,12 @@ class _CaixaPageState extends State<CaixaPage> {
       appBar: appBar,
       body: Column(
         children: [
+          ClubbarPageHeader(titulo: 'Frente de caixa', subtitulo: nomeLoja),
           if (_ocupado) const LinearProgressIndicator(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(
-                  'Frente de caixa',
-                  style: tema.textTheme.headlineSmall?.copyWith(
-                    color: tema.colorScheme.primary,
-                  ),
-                ),
-                if (_loja['nmloja'] != null) Text('${_loja['nmloja']}'),
                 if (_erroCarregamento case final erro?)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -460,7 +457,6 @@ class _CaixaPageState extends State<CaixaPage> {
                     ),
                   const Divider(),
                 ],
-                const SizedBox(height: 12),
                 TextField(
                   decoration: const InputDecoration(
                     labelText: 'Buscar produto',
