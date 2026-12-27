@@ -116,8 +116,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
 
+      final atendimentoBar = cargo == 'BARMAN' || cargo == 'WAITER';
+      final consultasProdutos = <String>[];
       const caminhoLogo = '/uploads/logo-madalena.png';
       final client = MockClient((request) async {
+        if (request.url.path.startsWith('/entregas/controle-bar/produtos/')) {
+          consultasProdutos.add(request.url.pathSegments.last);
+        }
         final corpo = switch (request.url.path) {
           '/auth/loginuser' => {
             'access_token': 'token-ficticio',
@@ -134,6 +139,10 @@ void main() {
           '/usuarios/7/loja' => {
             'nmloja': 'Oh! Madalena',
             'urllogoloja': caminhoLogo,
+          },
+          '/entregas/controle-bar/resumo' => {
+            'pendentes': 13,
+            'em_preparacao': 4,
           },
           '/caixa/produtos' => [],
           _ => {},
@@ -185,7 +194,10 @@ void main() {
         );
         expect(logoDaLoja, findsOneWidget);
         expect(tester.widget<Image>(logoDaLoja).semanticLabel, 'Oh! Madalena');
-        expect(tester.getSize(logoDaLoja), const Size(248, 128));
+        expect(
+          tester.getSize(logoDaLoja),
+          Size(248, atendimentoBar ? 88 : 128),
+        );
         expect(
           tester.getRect(logoDaLoja).top,
           greaterThanOrEqualTo(tester.getRect(barra).bottom + 16),
@@ -229,6 +241,24 @@ void main() {
         expect(tela, findsOneWidget);
         expect(corAtual(tela), cor);
         verificarBarraDoCargo();
+
+        if (atendimentoBar) {
+          expect(find.text('13'), findsOneWidget);
+          expect(find.text('4'), findsOneWidget);
+          expect(
+            find.text('Ler QR Code do Produto').hitTestable(),
+            findsOneWidget,
+          );
+          for (final titulo in ['Pendentes', 'Preparando/buscando']) {
+            final card = find.text(titulo);
+            await tester.ensureVisible(card);
+            await tester.tap(card);
+            await tester.pumpAndSettle();
+            await tester.tap(find.byTooltip('Voltar'));
+            await tester.pumpAndSettle();
+          }
+          expect(consultasProdutos, ['PENDENTES', 'EM_PRODUCAO']);
+        }
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(const ClubbarQRCodeApp());
