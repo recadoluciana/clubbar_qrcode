@@ -38,11 +38,11 @@ Future<void> escolherCargo(WidgetTester tester, String opcao) async {
 
 void main() {
   const perfis = {
-    'BARMAN': ('Sou Barman', 'Barman/Waiter', Color(0xFF795036)),
-    'WAITER': ('Sou Waiter', 'Barman/Waiter', Color(0xFF795036)),
-    'TICKETMAN': ('Sou Ticketman', 'Ticketman', Color(0xFF6B3CB0)),
-    'CASHIER': ('Sou Cashier', 'Frente de caixa', Color(0xFFB32630)),
-    'MOTOBOY': ('Sou Motoboy', 'Motoboy', Color(0xFFAA4A09)),
+    'BARMAN': ('Barman', 'Barman/Waiter', Color(0xFF795036)),
+    'WAITER': ('Waiter', 'Barman/Waiter', Color(0xFF795036)),
+    'TICKETMAN': ('Ticketman', 'Ticketman', Color(0xFF6B3CB0)),
+    'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
+    'MOTOBOY': ('Motoboy', 'Motoboy', Color(0xFFAA4A09)),
   };
 
   for (final MapEntry(key: cargo, value: (opcao, titulo, cor))
@@ -80,12 +80,18 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
-        expect(find.text('Clubbar'), findsOneWidget);
-        expect(find.text('Clubbar QRCode'), findsNothing);
-        expect(find.byType(TextField), findsNothing);
+        final logo = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.image(
+            const AssetImage('assets/images/clubbar_topbar.png'),
+          ),
+        );
+        expect(logo, findsOneWidget);
+        expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
+        expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
         final corLogin = corAtual(find.text('Cargo'));
         expect(corLogin, const Color(0xFFFFC107));
-        expect(tester.widget<Material>(materialDaBarra).color, Colors.black);
+        expect(tester.widget<Material>(materialDaBarra).color, corLogin);
 
         await escolherCargo(tester, opcao);
         expect(corAtual(find.text('Entrar')), corLogin);
@@ -110,7 +116,7 @@ void main() {
         await StorageService.clearToken();
         await tester.pumpAndSettle();
         expect(corAtual(find.text('Cargo')), corLogin);
-        expect(tester.widget<Material>(materialDaBarra).color, Colors.black);
+        expect(tester.widget<Material>(materialDaBarra).color, corLogin);
       }, () => client);
     });
   }
@@ -123,8 +129,10 @@ void main() {
       tester.view.physicalSize = const Size(360, 640);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
+      var tentativas = 0;
       final client = MockClient((requisicao) async {
         if (requisicao.url.path == '/auth/loginuser') {
+          tentativas++;
           final dados = jsonDecode(requisicao.body) as Map;
           if (dados['senha'] != 'senha-ficticia') {
             return http.Response('{}', 401);
@@ -146,12 +154,17 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
-        await escolherCargo(tester, 'Sou Motoboy');
         await tester.enterText(
           find.byType(TextField).first,
           'operador@example.com',
         );
         await tester.enterText(find.byType(TextField).last, 'senha-errada');
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Selecione seu cargo.'), findsOneWidget);
+        expect(tentativas, 0);
+
+        await escolherCargo(tester, 'Motoboy');
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
         expect(find.text('E-mail ou senha inválidos.'), findsOneWidget);
@@ -164,9 +177,9 @@ void main() {
         expect(await StorageService.getToken(), isNull);
         expect(await StorageService.getCargo(), isNull);
         expect(await StorageService.getLojaId(), isNull);
-        expect(find.text('Motoboy'), findsNothing);
+        expect(find.text('Entrar'), findsOneWidget);
 
-        await escolherCargo(tester, 'Sou Barman');
+        await escolherCargo(tester, 'Barman');
         expect(find.text(divergencia), findsNothing);
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
