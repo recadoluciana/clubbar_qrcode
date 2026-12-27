@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:clubbar_qrcode/core/config/api_config.dart';
 import 'package:clubbar_qrcode/core/services/cargo_operacional.dart';
 import 'package:clubbar_qrcode/core/services/storage_service.dart';
 import 'package:clubbar_qrcode/main.dart';
@@ -84,8 +85,8 @@ void main() {
   });
 
   const perfis = {
-    'BARMAN': ('Barman', 'Barman/Waiter', Color(0xFF795036)),
-    'WAITER': ('Waiter', 'Barman/Waiter', Color(0xFF795036)),
+    'BARMAN': ('Barman', 'Olá, Operador', Color(0xFF795036)),
+    'WAITER': ('Waiter', 'Olá, Operador', Color(0xFF795036)),
     'TICKETMAN': ('Ticketman', 'Ticketman', Color(0xFF6B3CB0)),
     'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
     'MOTOBOY': ('Motoboy', 'Motoboy', Color(0xFFAA4A09)),
@@ -100,6 +101,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
 
+      const caminhoLogo = '/uploads/logo-madalena.png';
       final client = MockClient((request) async {
         final corpo = switch (request.url.path) {
           '/auth/loginuser' => {
@@ -108,7 +110,10 @@ void main() {
             'usuario_id': 7,
             'nmusuario': 'Operador',
           },
-          '/usuarios/7/loja' => {'nmloja': 'Loja de teste'},
+          '/usuarios/7/loja' => {
+            'nmloja': 'Oh! Madalena',
+            'urllogoloja': caminhoLogo,
+          },
           '/caixa/produtos' => [],
           _ => {},
         };
@@ -131,9 +136,13 @@ void main() {
           AssetImage('assets/images/coruja_${cargo.toLowerCase()}.png'),
         ),
       );
+      final logoDaLoja = find.descendant(
+        of: barra,
+        matching: find.image(NetworkImage(ApiConfig.buildUrl(caminhoLogo))),
+      );
 
       void verificarBarraDoCargo() {
-        expect(tester.getSize(barra).height, 180);
+        expect(tester.getSize(barra).height, 90);
         expect(tester.widget<Material>(materialDaBarra).color, Colors.white);
         final appBar = tester.widget<AppBar>(barra);
         expect(appBar.foregroundColor, cor);
@@ -142,7 +151,26 @@ void main() {
           BorderSide(color: cor, width: 2),
         );
         expect(coruja, findsOneWidget);
-        expect(tester.getSize(coruja).height, greaterThanOrEqualTo(120));
+        expect(tester.getSize(coruja).height, 76);
+        expect(logoDaLoja, findsOneWidget);
+        expect(tester.widget<Image>(logoDaLoja).semanticLabel, 'Oh! Madalena');
+        final centroDaBarra = tester.getCenter(barra).dx;
+        expect(tester.getCenter(coruja).dx, lessThan(centroDaBarra));
+        expect(tester.getCenter(logoDaLoja).dx, greaterThan(centroDaBarra));
+        expect(
+          tester.getRect(logoDaLoja).right,
+          lessThanOrEqualTo(tester.getRect(find.byTooltip('Sair')).left),
+        );
+        expect(find.text('Clubbar X'), findsNothing);
+        expect(find.text('Barman/Waiter'), findsNothing);
+        final corpo = tester.widget<Scaffold>(find.byType(Scaffold)).body!;
+        expect(
+          find.descendant(
+            of: find.byWidget(corpo),
+            matching: find.text('Oh! Madalena'),
+          ),
+          findsNothing,
+        );
       }
 
       await http.runWithClient(() async {
@@ -181,8 +209,12 @@ void main() {
         expect(corAtual(tela), cor);
         verificarBarraDoCargo();
 
-        await StorageService.clearToken();
+        await tester.tap(find.byTooltip('Sair'));
         await tester.pumpAndSettle();
+        if (cargo == 'BARMAN' || cargo == 'WAITER' || cargo == 'MOTOBOY') {
+          await tester.tap(find.text('Sair'));
+          await tester.pumpAndSettle();
+        }
         expect(corAtual(find.text('Cargo')), corLogin);
         expect(tester.widget<Material>(materialDaBarra).color, corLogin);
       }, () => client);
@@ -251,7 +283,14 @@ void main() {
         expect(find.text(divergencia), findsNothing);
         await tester.tap(find.text('Entrar'));
         await tester.pumpAndSettle();
-        expect(find.text('Barman/Waiter'), findsOneWidget);
+        expect(find.text('Olá, Barman'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Loja de teste'),
+          ),
+          findsOneWidget,
+        );
       }, () => client);
     },
   );
