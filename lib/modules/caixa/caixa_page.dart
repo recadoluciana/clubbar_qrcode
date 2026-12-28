@@ -15,6 +15,7 @@ import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
 import '../../core/widgets/clubbar_page_header.dart';
 import 'caixa_cardapio.dart';
+import 'caixa_pagamento_pendente.dart';
 import 'caixa_venda_sucesso.dart';
 
 class CaixaPage extends StatefulWidget {
@@ -45,7 +46,6 @@ class _CaixaPageState extends State<CaixaPage> {
   String? _ofertaSelecionada;
   bool _vendasHabilitadas = true;
   final _buscaController = TextEditingController();
-  final _rolagemCardapio = ScrollController();
   int? _categoriaId;
   String? _selecaoId;
   String _busca = '';
@@ -126,7 +126,6 @@ class _CaixaPageState extends State<CaixaPage> {
     _timer?.cancel();
     _segundosRestantes.dispose();
     _buscaController.dispose();
-    _rolagemCardapio.dispose();
     super.dispose();
   }
 
@@ -181,7 +180,7 @@ class _CaixaPageState extends State<CaixaPage> {
         _ultimaVendaVista = ultimaVendaVista;
         _receberPagamento(pagamento);
       });
-      await _carregarCardapio();
+      if (!_pendente) await _carregarCardapio();
     } catch (erro) {
       if (!mounted) return;
       setState(() {
@@ -241,7 +240,6 @@ class _CaixaPageState extends State<CaixaPage> {
   Future<void> _aplicarResultado(Map<String, dynamic> pagamento) async {
     if (!mounted) return;
     setState(() => _receberPagamento(pagamento));
-    if (_pendente && _rolagemCardapio.hasClients) _rolagemCardapio.jumpTo(0);
     if (!_pendente) {
       try {
         await _carregarCardapio();
@@ -350,8 +348,8 @@ class _CaixaPageState extends State<CaixaPage> {
   }
 
   Future<void> _consultarNaPoint() async {
-    if (_consultando || _ocupado) return;
     final id = _checkoutId;
+    if (_consultando || _ocupado || !_pendente || id == null) return;
     await _executar(() async {
       final pagamento = await _get('/caixa/checkout/point/$id');
       await _aplicarResultado(pagamento);
@@ -411,79 +409,19 @@ class _CaixaPageState extends State<CaixaPage> {
     });
   }
 
-  Widget _statusPagamento() {
-    final mensagem = switch (_status) {
-      'PAGO' => 'Pagamento aprovado.',
-      'RECUSADO' =>
-        'Pagamento recusado. Confira a Point antes de cobrar novamente.',
-      'CANCELADO' =>
-        'Pagamento cancelado. Você pode selecionar os produtos e cobrar novamente.',
-      'EXPIRADO' => 'A cobrança expirou. Você pode cobrar novamente.',
-      'REEMBOLSADO' => 'Pagamento reembolsado.',
-      'INCERTO' => 'A Point ainda não confirmou o envio.',
-      'EM_ANALISE' => 'Confira na Point se o pagamento precisa de confirmação.',
-      _ => 'Aguardando pagamento na Point.',
-    };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(mensagem, style: const TextStyle(fontWeight: FontWeight.w600)),
-            if (_pagamento['meio'] == 'PIX' &&
-                (_status == 'PAGAR_NO_TERMINAL' || _status == 'PENDENTE'))
-              const Text('Use o QR Code desta cobrança exibido na Point.'),
-            if (_pendente) ...[
-              ValueListenableBuilder<int?>(
-                valueListenable: _segundosRestantes,
-                builder: (context, segundos, _) {
-                  if (segundos == null) return const SizedBox.shrink();
-                  final minutos = (segundos ~/ 60).toString().padLeft(2, '0');
-                  final segundosDoMinuto = (segundos % 60).toString().padLeft(
-                    2,
-                    '0',
-                  );
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.timer_outlined, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            segundos == 0
-                                ? 'Conferindo o resultado na Point…'
-                                : 'Tempo para pagar · $minutos:$segundosDoMinuto',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: _ocupado ? null : _consultarNaPoint,
-                    child: const Text('Consultar pagamento'),
-                  ),
-                  if ((_status == 'INCERTO' || _status == 'ENVIANDO') &&
-                      _loja['point_habilitada'] == true)
-                    TextButton(
-                      onPressed: _ocupado ? null : _reenviarPagamento,
-                      child: const Text('Reenviar a mesma ordem'),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  String get _mensagemPagamento => switch (_status) {
+    'PAGO' => 'Pagamento aprovado.',
+    'RECUSADO' =>
+      'Pagamento recusado. Confira a Point antes de cobrar novamente.',
+    'CANCELADO' =>
+      'Pagamento cancelado. Você pode selecionar os produtos e cobrar novamente.',
+    'EXPIRADO' => 'A cobrança expirou. Você pode cobrar novamente.',
+    'REEMBOLSADO' => 'Pagamento reembolsado.',
+    'ENVIANDO' => 'Enviando a cobrança para a Point…',
+    'INCERTO' => 'A Point ainda não confirmou o envio.',
+    'EM_ANALISE' => 'Confira na Point se o pagamento precisa de confirmação.',
+    _ => 'Aguardando pagamento na Point.',
+  };
 
   Widget _vitrineOfertas() {
     return Center(
@@ -548,21 +486,43 @@ class _CaixaPageState extends State<CaixaPage> {
       mostrarCargo: true,
       onSair: _ocupado ? null : () => StorageService.clearToken(),
       actions: [
-        IconButton(
-          tooltip: 'Atualizar',
-          onPressed: _ocupado
-              ? null
-              : () async {
-                  await Future.wait([
-                    _executar(_carregar),
-                    if (widget.onAtualizarLoja case final atualizarLoja?)
-                      atualizarLoja(),
-                  ]);
-                },
-          icon: const Icon(Icons.refresh),
-        ),
+        if (!_pendente)
+          IconButton(
+            tooltip: 'Atualizar',
+            onPressed: _ocupado
+                ? null
+                : () async {
+                    await Future.wait([
+                      _executar(_carregar),
+                      if (widget.onAtualizarLoja case final atualizarLoja?)
+                        atualizarLoja(),
+                    ]);
+                  },
+            icon: const Icon(Icons.refresh),
+          ),
       ],
     );
+
+    if (_pendente) {
+      return Scaffold(
+        backgroundColor: ClubbarColors.fundo,
+        appBar: appBar,
+        body: CaixaPagamentoPendente(
+          mensagem: _mensagemPagamento,
+          segundosRestantes: _segundosRestantes,
+          ocupado: _ocupado,
+          mostrarInstrucaoPix:
+              _pagamento['meio'] == 'PIX' &&
+              (_status == 'PAGAR_NO_TERMINAL' || _status == 'PENDENTE'),
+          onConsultar: _consultarNaPoint,
+          onReenviar:
+              (_status == 'INCERTO' || _status == 'ENVIANDO') &&
+                  _loja['point_habilitada'] == true
+              ? _reenviarPagamento
+              : null,
+        ),
+      );
+    }
 
     if (_mostrarSucesso) {
       return Scaffold(
@@ -714,7 +674,6 @@ class _CaixaPageState extends State<CaixaPage> {
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: appBar,
       body: CustomScrollView(
-        controller: _rolagemCardapio,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverToBoxAdapter(
@@ -753,7 +712,16 @@ class _CaixaPageState extends State<CaixaPage> {
                     ],
                   ),
                 ),
-                if (_status.isNotEmpty && _status != 'PAGO') _statusPagamento(),
+                if (_status.isNotEmpty && _status != 'PAGO')
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        _mensagemPagamento,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
                 if (_loja.isNotEmpty && _loja['point_habilitada'] != true)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
