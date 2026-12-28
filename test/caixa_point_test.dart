@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:clubbar_qrcode/core/widgets/clubbar_page_header.dart';
+import 'package:clubbar_qrcode/modules/caixa/caixa_rodape_cobranca.dart';
 import 'package:clubbar_qrcode/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -55,12 +56,12 @@ void main() {
       tester,
     ) async {
       configurarSessaoCashier(tester);
-      if (pix) {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(390, 800);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        addTearDown(tester.view.resetPhysicalSize);
-      }
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = pix
+          ? const Size(390, 800)
+          : const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       var status = '';
       var cobrancas = 0;
       var consultasNaPoint = 0;
@@ -374,6 +375,7 @@ void main() {
           '/caixa/contexto' => {
             'nmloja': 'Loja de teste',
             'point_habilitada': true,
+            'point_pix_disponivel': true,
           },
           '/caixa/checkout/point/ultimo' => {},
           '/caixa/checkout/point' => {'id': 11, 'status': 'PENDENTE'},
@@ -425,6 +427,15 @@ void main() {
         await tester.tap(find.text('Promoções/Cortesias'));
         await tester.pumpAndSettle();
         expect(find.text('Água cortesia'), findsNothing);
+        final rodape = find.byType(CaixaRodapeCobranca);
+        expect(
+          find.descendant(of: rodape, matching: find.text('Total da venda')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getCenter(find.text('Cobrar na Point')).dy,
+          tester.getCenter(find.text('Pix na Point')).dy,
+        );
         await tester.tap(find.text(r'Três águas por R$ 15'));
         await tester.pumpAndSettle();
         expect(find.text('3 unidades por pacote'), findsOneWidget);
@@ -434,6 +445,17 @@ void main() {
         await tester.pumpAndSettle();
         final aumentar = find.widgetWithIcon(IconButton, Icons.add_rounded);
         expect(tester.widget<IconButton>(aumentar).onPressed, isNull);
+        expect(find.text('1 item selecionado'), findsOneWidget);
+        expect(
+          find.descendant(of: rodape, matching: find.textContaining('15,00')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(find.byTooltip('Voltar às promoções'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Voltar às promoções'));
+        await tester.pumpAndSettle();
+        expect(find.text('3 unidades por pacote'), findsNothing);
+        expect(find.text('1 item selecionado'), findsOneWidget);
         expect(cobrancas, 0);
         await tester.tap(
           find.widgetWithIcon(FilledButton, Icons.point_of_sale),
