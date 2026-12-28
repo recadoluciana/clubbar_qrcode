@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/clubbar_colors.dart';
 import '../../core/utils/text_normalizer.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/clubbar_app_bar.dart';
@@ -565,6 +566,7 @@ class _CaixaPageState extends State<CaixaPage> {
 
     if (_mostrarSucesso) {
       return Scaffold(
+        backgroundColor: ClubbarColors.fundo,
         appBar: appBar,
         body: CaixaVendaSucesso(
           loja: nomeLoja,
@@ -572,12 +574,37 @@ class _CaixaPageState extends State<CaixaPage> {
           valor: double.tryParse('${_pagamento['valor']}'),
           itens: (_pagamento['itens'] as List? ?? []).whereType<Map>().toList(),
         ),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.all(12),
-          child: FilledButton.icon(
-            onPressed: _ocupado ? null : _iniciarOutraVenda,
-            icon: const Icon(Icons.add_shopping_cart),
-            label: const Text('Iniciar outra venda'),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: ClubbarColors.branco,
+            border: Border(top: BorderSide(color: ClubbarColors.divisor)),
+          ),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: CaixaVendaSucesso.larguraMaxima,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _ocupado ? null : _iniciarOutraVenda,
+                    icon: const Icon(Icons.add_rounded, size: 22),
+                    label: const Text('Iniciar outra venda'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );

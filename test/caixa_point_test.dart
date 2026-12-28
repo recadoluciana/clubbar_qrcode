@@ -221,6 +221,57 @@ void main() {
     });
   }
 
+  testWidgets('resumo longo do Cashier mantém outra venda ao alcance', (
+    tester,
+  ) async {
+    configurarSessaoCashier(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final client = MockClient((request) async {
+      final Object corpo = switch (request.url.path) {
+        '/caixa/contexto' => {
+          'nmloja': 'Loja com um nome longo',
+          'point_habilitada': true,
+        },
+        '/caixa/cardapio' => cardapioCaixa(),
+        '/caixa/checkout/point/ultimo' => {
+          'id': 11,
+          'status': 'PAGO',
+          'venda_id': 89,
+          'valor': 96,
+          'itens': [
+            for (var i = 1; i <= 12; i++)
+              {'nome': 'Produto $i', 'quantidade': 1, 'subtotal': 8},
+          ],
+        },
+        _ => fail('Rota fora da simulação: ${request.url.path}'),
+      };
+      return http.Response(
+        jsonEncode(corpo),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const ClubbarQRCodeApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Total pago').hitTestable(), findsOneWidget);
+      final outraVenda = find.text('Iniciar outra venda').hitTestable();
+      expect(outraVenda, findsOneWidget);
+      final ultimoProduto = find.text('1 × Produto 12');
+      await tester.scrollUntilVisible(ultimoProduto, 120);
+      await tester.pumpAndSettle();
+      expect(ultimoProduto.hitTestable(), findsOneWidget);
+      expect(outraVenda, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, () => client);
+  });
+
   testWidgets(
     'vitrine de promoções abre a campanha e envia o pacote para a Point',
     (tester) async {
