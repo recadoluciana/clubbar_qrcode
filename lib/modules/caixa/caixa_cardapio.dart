@@ -1,8 +1,13 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/config/api_config.dart';
+import '../../core/theme/clubbar_colors.dart';
 import 'categoria_icon_utils.dart';
+
+final _moeda = NumberFormat.currency(locale: 'pt_BR', symbol: r'R$');
 
 class CategoriaCaixa {
   const CategoriaCaixa.ofertas()
@@ -24,6 +29,11 @@ class CategoriaCaixa {
   final String nome;
   final String? icone;
   final List<ProdutoCaixa> itens;
+
+  bool get ofertas => id == 0;
+  IconData get iconeVisual => ofertas
+      ? Icons.local_offer_outlined
+      : CategoriaIconUtils.porCategoria(nome, icone);
 }
 
 class ProdutoCaixa {
@@ -152,25 +162,31 @@ class CampanhaCardapioCaixa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final precos = oferta.itens.map((opcao) => opcao.preco).toSet();
+    final valor = _moeda.format(precos.reduce(min) / 100);
     final placeholder = ColoredBox(
-      color: Colors.green.shade50,
-      child: Icon(
+      color: ClubbarColors.infoClaro,
+      child: const Icon(
         Icons.local_offer_outlined,
-        size: 48,
-        color: Colors.green.shade700,
+        size: 40,
+        color: ClubbarColors.info,
       ),
     );
     return Material(
       color: Colors.white,
-      elevation: 2,
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFFEAE4E0)),
+      ),
       clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
+            AspectRatio(
+              aspectRatio: 4 / 3,
               child: oferta.imagem.isEmpty
                   ? placeholder
                   : Image.network(
@@ -179,16 +195,47 @@ class CampanhaCardapioCaixa extends StatelessWidget {
                       errorBuilder: (_, _, _) => placeholder,
                     ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                oferta.nome,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  height: 1.25,
-                  fontWeight: FontWeight.bold,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            oferta.nome,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            precos.length == 1 ? valor : 'A partir de $valor',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.2,
+                              fontWeight: FontWeight.w700,
+                              color: ClubbarColors.info,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: ClubbarColors.info,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -205,65 +252,56 @@ class CategoriaCardapioCaixa extends StatelessWidget {
     required this.categoria,
     required this.selecionada,
     required this.onTap,
-    this.ofertas = false,
   });
 
   final CategoriaCaixa categoria;
   final bool selecionada;
   final VoidCallback onTap;
-  final bool ofertas;
 
   @override
   Widget build(BuildContext context) {
-    final borda = BorderRadius.circular(13);
-    final destaque = ofertas ? Colors.green.shade700 : Colors.amber;
+    final borda = BorderRadius.circular(16);
+    final destaque = categoria.ofertas
+        ? const Color(0xFF20563B)
+        : Theme.of(context).colorScheme.primary;
+    final primeiroPlano = selecionada
+        ? Colors.white
+        : categoria.ofertas
+        ? destaque
+        : ClubbarColors.textoPrincipal;
     return Padding(
-      padding: const EdgeInsets.only(right: 7),
+      padding: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
       child: Material(
         color: selecionada ? destaque : Colors.white,
-        elevation: 1,
         shape: RoundedRectangleBorder(
           borderRadius: borda,
           side: BorderSide(
-            color: selecionada ? destaque : Colors.grey.shade300,
+            color: selecionada ? destaque : const Color(0xFFEAE4E0),
           ),
         ),
-        child: InkWell(
-          borderRadius: borda,
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 62),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  ofertas
-                      ? Icons.card_giftcard
-                      : CategoriaIconUtils.porCategoria(
-                          categoria.nome,
-                          categoria.icone,
-                        ),
-                  color: ofertas && selecionada
-                      ? Colors.white
-                      : ofertas
-                      ? destaque
-                      : CategoriaIconUtils.corPorNome(categoria.nome),
-                  size: 18,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  categoria.nome,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                    color: ofertas && selecionada
-                        ? Colors.white
-                        : Colors.black87,
+        child: Semantics(
+          selected: selecionada,
+          button: true,
+          child: InkWell(
+            borderRadius: borda,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  Icon(categoria.iconeVisual, color: primeiroPlano, size: 18),
+                  const SizedBox(width: 7),
+                  Text(
+                    categoria.nome,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: primeiroPlano,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -291,8 +329,6 @@ class ProdutoCardapioCaixa extends StatelessWidget {
   final String? categoria;
   final bool compacto;
   final bool produtoUnico;
-
-  static final _moeda = NumberFormat.currency(locale: 'pt_BR', symbol: r'R$');
 
   @override
   Widget build(BuildContext context) {
@@ -369,10 +405,18 @@ class ProdutoCardapioCaixa extends StatelessWidget {
       ],
     );
     final preco = _precoEQuantidade(context);
+    final cor = Theme.of(context).colorScheme.primary;
     return Material(
       color: Colors.white,
-      elevation: 2,
-      borderRadius: BorderRadius.circular(compacto ? 16 : 18),
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: quantidade > 0
+              ? cor.withValues(alpha: 0.42)
+              : const Color(0xFFEAE4E0),
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -410,6 +454,7 @@ class ProdutoCardapioCaixa extends StatelessWidget {
   Widget _precoEQuantidade(BuildContext context) {
     final produto = opcao.produto;
     final legenda = opcao.legenda;
+    final cor = Theme.of(context).colorScheme.primary;
     final preco = Text(
       _moeda.format(opcao.preco / 100),
       style: TextStyle(
@@ -421,11 +466,9 @@ class ProdutoCardapioCaixa extends StatelessWidget {
     final quantidadeWidget = DecoratedBox(
       decoration: BoxDecoration(
         color: quantidade > 0
-            ? opcao.promocional
-                  ? Colors.green.shade100
-                  : Colors.amber.shade100
-            : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
+            ? cor.withValues(alpha: 0.12)
+            : const Color(0xFFF4F0EE),
+        borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -433,18 +476,29 @@ class ProdutoCardapioCaixa extends StatelessWidget {
           IconButton(
             tooltip: 'Diminuir quantidade',
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 38),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            color: cor,
             onPressed: onDiminuir,
             icon: const Icon(Icons.remove_rounded, size: 19),
           ),
-          Text(
-            '$quantidade',
-            style: const TextStyle(fontWeight: FontWeight.w800),
+          Flexible(
+            child: Semantics(
+              label: 'Quantidade selecionada',
+              value: '$quantidade',
+              excludeSemantics: true,
+              child: Text(
+                '$quantidade',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
           ),
           IconButton(
             tooltip: 'Aumentar quantidade',
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 38),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            color: cor,
             onPressed: onAumentar,
             icon: const Icon(Icons.add_rounded, size: 19),
           ),

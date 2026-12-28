@@ -16,6 +16,7 @@ import '../../core/widgets/clubbar_app_bar.dart';
 import '../../core/widgets/clubbar_page_header.dart';
 import 'caixa_cardapio.dart';
 import 'caixa_pagamento_pendente.dart';
+import 'caixa_rodape_cobranca.dart';
 import 'caixa_venda_sucesso.dart';
 
 class CaixaPage extends StatefulWidget {
@@ -46,6 +47,7 @@ class _CaixaPageState extends State<CaixaPage> {
   String? _ofertaSelecionada;
   bool _vendasHabilitadas = true;
   final _buscaController = TextEditingController();
+  final _rolagemCardapio = ScrollController();
   int? _categoriaId;
   String? _selecaoId;
   String _busca = '';
@@ -126,6 +128,7 @@ class _CaixaPageState extends State<CaixaPage> {
     _timer?.cancel();
     _segundosRestantes.dispose();
     _buscaController.dispose();
+    _rolagemCardapio.dispose();
     super.dispose();
   }
 
@@ -382,14 +385,28 @@ class _CaixaPageState extends State<CaixaPage> {
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Categorias do cardápio',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
             for (final categoria in _categoriasMenu)
               ListTile(
-                leading: categoria.id == _categoriaOfertas.id
-                    ? const Icon(Icons.card_giftcard)
-                    : null,
+                leading: Icon(categoria.iconeVisual),
                 title: Text(categoria.nome),
                 selected: categoria.id == _categoriaId,
+                selectedTileColor: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 trailing: categoria.id == _categoriaId
                     ? const Icon(Icons.check_rounded)
                     : null,
@@ -400,6 +417,14 @@ class _CaixaPageState extends State<CaixaPage> {
       ),
     );
     if (!mounted || id == null) return;
+    _selecionarCategoria(id);
+  }
+
+  void _voltarAoTopoDoCardapio() {
+    if (_rolagemCardapio.hasClients) _rolagemCardapio.jumpTo(0);
+  }
+
+  void _selecionarCategoria(int id) {
     _buscaController.clear();
     FocusScope.of(context).unfocus();
     setState(() {
@@ -407,6 +432,12 @@ class _CaixaPageState extends State<CaixaPage> {
       _ofertaSelecionada = null;
       _busca = '';
     });
+    _voltarAoTopoDoCardapio();
+  }
+
+  void _mostrarOferta(String? chave) {
+    setState(() => _ofertaSelecionada = chave);
+    _voltarAoTopoDoCardapio();
   }
 
   String get _mensagemPagamento => switch (_status) {
@@ -426,10 +457,11 @@ class _CaixaPageState extends State<CaixaPage> {
   Widget _vitrineOfertas() {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: const BoxConstraints(maxWidth: 520),
         child: LayoutBuilder(
           builder: (context, constraints) => GridView.builder(
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _ofertas.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -437,15 +469,16 @@ class _CaixaPageState extends State<CaixaPage> {
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               mainAxisExtent:
-                  (constraints.maxWidth - 12) * 0.4 +
-                  30 +
-                  MediaQuery.textScalerOf(context).scale(16) * 2.5,
+                  (constraints.maxWidth - 12) * 0.375 +
+                  24 +
+                  MediaQuery.textScalerOf(context).scale(15) * 2.4 +
+                  MediaQuery.textScalerOf(context).scale(12) * 2.4,
             ),
             itemBuilder: (context, indice) {
               final oferta = _ofertas[indice];
               return CampanhaCardapioCaixa(
                 oferta: oferta,
-                onTap: () => setState(() => _ofertaSelecionada = oferta.chave),
+                onTap: () => _mostrarOferta(oferta.chave),
               );
             },
           ),
@@ -457,7 +490,7 @@ class _CaixaPageState extends State<CaixaPage> {
   Widget _gradeProdutos(List<Widget> produtos, {required bool produtoUnico}) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: const BoxConstraints(maxWidth: 520),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final largura = produtoUnico
@@ -671,8 +704,9 @@ class _CaixaPageState extends State<CaixaPage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
+      backgroundColor: const Color(0xFFF8F6F4),
       body: CustomScrollView(
+        controller: _rolagemCardapio,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           PinnedHeaderSliver(
@@ -782,7 +816,7 @@ class _CaixaPageState extends State<CaixaPage> {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   child: Row(
                     children: [
                       Expanded(
@@ -792,14 +826,15 @@ class _CaixaPageState extends State<CaixaPage> {
                             () => _busca = normalizarTextoBusca(valor),
                           ),
                           decoration: InputDecoration(
-                            hintText: 'produto, categoria, descrição',
-                            hintStyle: TextStyle(
+                            hintText: 'Buscar no cardápio',
+                            hintStyle: const TextStyle(
                               fontSize: 14,
-                              color: Colors.grey.shade500,
+                              color: ClubbarColors.textoSecundario,
                             ),
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.search_rounded,
                               size: 22,
+                              color: tema.colorScheme.primary,
                             ),
                             suffixIcon: pesquisando
                                 ? IconButton(
@@ -823,14 +858,14 @@ class _CaixaPageState extends State<CaixaPage> {
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide(
-                                color: Colors.grey.shade300,
+                              borderSide: const BorderSide(
+                                color: Color(0xFFEAE4E0),
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: const BorderSide(
-                                color: Colors.amber,
+                              borderSide: BorderSide(
+                                color: tema.colorScheme.primary,
                                 width: 1.6,
                               ),
                             ),
@@ -840,13 +875,14 @@ class _CaixaPageState extends State<CaixaPage> {
                       const SizedBox(width: 8),
                       IconButton.outlined(
                         tooltip: 'Ver todas as categorias',
-                        icon: const Icon(Icons.list_rounded),
+                        icon: const Icon(Icons.grid_view_rounded, size: 21),
                         onPressed: _categoriasMenu.isEmpty
                             ? null
                             : _escolherCategoria,
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.white,
-                          side: BorderSide(color: Colors.grey.shade300),
+                          minimumSize: const Size(48, 48),
+                          side: const BorderSide(color: Color(0xFFEAE4E0)),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -857,20 +893,16 @@ class _CaixaPageState extends State<CaixaPage> {
                 ),
                 if (!pesquisando && _categoriasMenu.isNotEmpty)
                   SizedBox(
-                    height: 60 + MediaQuery.textScalerOf(context).scale(12),
+                    height: 36 + MediaQuery.textScalerOf(context).scale(13),
                     child: ListView(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
                         for (final categoria in _categoriasMenu)
                           CategoriaCardapioCaixa(
                             categoria: categoria,
                             selecionada: categoria.id == _categoriaId,
-                            ofertas: categoria.id == _categoriaOfertas.id,
-                            onTap: () => setState(() {
-                              _categoriaId = categoria.id;
-                              _ofertaSelecionada = null;
-                            }),
+                            onTap: () => _selecionarCategoria(categoria.id),
                           ),
                       ],
                     ),
@@ -881,7 +913,7 @@ class _CaixaPageState extends State<CaixaPage> {
           if (vendoOfertas && ofertaSelecionada == null)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 child: _vitrineOfertas(),
               ),
             )
@@ -892,7 +924,7 @@ class _CaixaPageState extends State<CaixaPage> {
             )
           else if (pesquisando)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
               sliver: SliverList.separated(
                 itemCount: itens.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -902,19 +934,35 @@ class _CaixaPageState extends State<CaixaPage> {
           else if (itens.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                 child: Column(
                   children: [
                     if (ofertaSelecionada != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          ofertaSelecionada.nome,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade700,
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Voltar às promoções',
+                                  onPressed: () => _mostrarOferta(null),
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                  color: ClubbarColors.info,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    ofertaSelecionada.nome,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: ClubbarColors.info,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -928,25 +976,15 @@ class _CaixaPageState extends State<CaixaPage> {
             ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FilledButton.icon(
-              onPressed: podeCobrar ? _cobrar : null,
-              icon: const Icon(Icons.point_of_sale),
-              label: Text('Cobrar na Point · ${_moeda.format(_total)}'),
-            ),
-            if (_loja['point_pix_disponivel'] == true)
-              OutlinedButton.icon(
-                onPressed: podeCobrar ? () => _cobrar(pix: true) : null,
-                icon: const Icon(Icons.pix),
-                label: const Text('Pix na Point'),
-              ),
-          ],
+      bottomNavigationBar: CaixaRodapeCobranca(
+        total: _moeda.format(_total),
+        quantidade: _quantidades.values.fold(
+          0,
+          (soma, quantidade) => soma + quantidade,
         ),
+        pixDisponivel: _loja['point_pix_disponivel'] == true,
+        onCobrar: podeCobrar ? _cobrar : null,
+        onPix: podeCobrar ? () => _cobrar(pix: true) : null,
       ),
     );
   }
