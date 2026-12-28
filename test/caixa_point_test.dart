@@ -165,18 +165,20 @@ void main() {
           find.text('Use o QR Code desta cobrança exibido na Point.'),
           pix ? findsOneWidget : findsNothing,
         );
+        expect(find.byType(TextField), findsNothing);
+        expect(find.byTooltip('Ver todas as categorias'), findsNothing);
+        expect(find.byTooltip('Aumentar quantidade'), findsNothing);
         expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithIcon(FilledButton, Icons.point_of_sale),
-              )
-              .onPressed,
-          isNull,
+          find.widgetWithIcon(FilledButton, Icons.point_of_sale),
+          findsNothing,
         );
+        expect(find.text('Pix na Point'), findsNothing);
+        expect(find.text('Reenviar a mesma ordem'), findsNothing);
         if (pix) {
-          expect(find.text('Tempo para pagar · 00:02'), findsOneWidget);
+          expect(find.text('Tempo para pagar'), findsOneWidget);
+          expect(find.text('00:02'), findsOneWidget);
           await tester.pump(const Duration(seconds: 1));
-          expect(find.text('Tempo para pagar · 00:01'), findsOneWidget);
+          expect(find.text('00:01'), findsOneWidget);
           segundosRestantes = 0;
           await tester.pump(const Duration(seconds: 1));
           await tester.pumpAndSettle();
@@ -220,6 +222,77 @@ void main() {
       }, () => client);
     });
   }
+
+  testWidgets('retoma uma ordem da Point em tela própria até o cancelamento', (
+    tester,
+  ) async {
+    configurarSessaoCashier(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    var reenvios = 0;
+    var consultas = 0;
+    var cardapios = 0;
+    final client = MockClient((request) async {
+      Object corpo;
+      switch (request.url.path) {
+        case '/caixa/contexto':
+          corpo = {'nmloja': 'Loja de teste', 'point_habilitada': true};
+        case '/caixa/checkout/point/ultimo':
+          corpo = {'id': 42, 'status': 'INCERTO', 'segundos_restantes': 95};
+        case '/caixa/checkout/point/42/reenviar':
+          expect(request.method, 'POST');
+          reenvios++;
+          corpo = {
+            'id': 42,
+            'status': 'PAGAR_NO_TERMINAL',
+            'segundos_restantes': 92,
+          };
+        case '/caixa/checkout/point/42':
+          expect(request.method, 'GET');
+          consultas++;
+          corpo = {'id': 42, 'status': 'CANCELADO'};
+        case '/caixa/cardapio':
+          cardapios++;
+          corpo = cardapioCaixa();
+        default:
+          fail('Rota fora da simulação: ${request.url.path}');
+      }
+      return http.Response(
+        jsonEncode(corpo),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const ClubbarQRCodeApp());
+      await tester.pumpAndSettle();
+      expect(find.text('A Point ainda não confirmou o envio.'), findsOneWidget);
+      expect(find.text('01:35'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(cardapios, 0);
+
+      await tester.tap(find.text('Reenviar a mesma ordem'));
+      await tester.pumpAndSettle();
+      expect(reenvios, 1);
+      expect(find.text('Aguardando pagamento na Point.'), findsOneWidget);
+      expect(find.text('01:32'), findsOneWidget);
+      expect(find.text('Reenviar a mesma ordem'), findsNothing);
+      expect(cardapios, 0);
+
+      await tester.tap(find.text('Consultar pagamento'));
+      await tester.pumpAndSettle();
+      expect(consultas, 1);
+      expect(find.textContaining('Pagamento cancelado.'), findsOneWidget);
+      expect(find.text('Consultar pagamento'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(cardapios, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, () => client);
+  });
 
   testWidgets('resumo longo do Cashier mantém outra venda ao alcance', (
     tester,
