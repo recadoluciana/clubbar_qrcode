@@ -37,8 +37,14 @@ class _CaixaPageState extends State<CaixaPage> {
   Map<String, dynamic> _loja = {};
   Map<String, dynamic> _pagamento = {};
   List<CategoriaCaixa> _categorias = [];
-  final _quantidades = <int, int>{};
+  List<OfertaCaixa> _ofertas = [];
+  Map<String, OpcaoCaixa> _opcoes = {};
+  Map<int, int> _estoquePorProduto = {};
+  final _quantidades = <String, int>{};
+  String? _ofertaSelecionada;
+  bool _vendasHabilitadas = true;
   final _buscaController = TextEditingController();
+  final _rolagemCardapio = ScrollController();
   int? _categoriaId;
   String? _selecaoId;
   String _busca = '';
@@ -76,22 +82,33 @@ class _CaixaPageState extends State<CaixaPage> {
       _status == 'PAGO' &&
       _pagamento['venda_id'] != null &&
       _checkoutId != _ultimaVendaVista;
-  Iterable<ProdutoCaixa> get _produtos => _categorias.expand((c) => c.itens);
-  int _quantidade(ProdutoCaixa produto) => _quantidades[produto.itemId] ?? 0;
+  static const _categoriaOfertas = CategoriaCaixa.ofertas();
+  Iterable<CategoriaCaixa> get _categoriasMenu sync* {
+    if (_ofertas.isNotEmpty) yield _categoriaOfertas;
+    yield* _categorias;
+  }
+
+  int _quantidade(OpcaoCaixa opcao) => _quantidades[opcao.chave] ?? 0;
   double get _total =>
-      _produtos.fold<int>(0, (soma, p) => soma + p.preco * _quantidade(p)) /
+      _opcoes.values.fold<int>(
+        0,
+        (soma, opcao) => soma + opcao.preco * _quantidade(opcao),
+      ) /
       100;
 
   Map<int, int> _quantidadesPorProduto() {
     final quantidades = <int, int>{};
-    for (final produto in _produtos) {
-      final quantidade = _quantidade(produto);
+    for (final opcao in _opcoes.values) {
+      final quantidade = _quantidade(opcao);
       if (quantidade > 0) {
-        quantidades.update(
-          produto.produtoId,
-          (atual) => atual + quantidade,
-          ifAbsent: () => quantidade,
-        );
+        for (final consumo in opcao.unidadesPorProduto.entries) {
+          final unidades = quantidade * consumo.value;
+          quantidades.update(
+            consumo.key,
+            (atual) => atual + unidades,
+            ifAbsent: () => unidades,
+          );
+        }
       }
     }
     return quantidades;
@@ -108,6 +125,7 @@ class _CaixaPageState extends State<CaixaPage> {
     _timer?.cancel();
     _segundosRestantes.dispose();
     _buscaController.dispose();
+    _rolagemCardapio.dispose();
     super.dispose();
   }
 
@@ -178,16 +196,42 @@ class _CaixaPageState extends State<CaixaPage> {
     final cardapio = await _get('/caixa/cardapio');
     final categorias = (cardapio['categorias'] as List? ?? const [])
         .map((c) => CategoriaCaixa.fromJson(c as Map))
+        .where((categoria) => categoria.itens.isNotEmpty)
         .toList(growable: false);
+    final produtos = {
+      for (final categoria in categorias)
+        for (final produto in categoria.itens) produto.itemId: produto,
+    };
+    final ofertas = (cardapio['ofertas'] as List? ?? const [])
+        .map((oferta) => OfertaCaixa.fromJson(oferta as Map, produtos))
+        .where((oferta) => oferta.itens.isNotEmpty)
+        .toList(growable: false);
+    final estoque = {
+      for (final produto in produtos.values) produto.produtoId: produto.estoque,
+    };
+    final opcoes = [
+      ...produtos.values.map(OpcaoCaixa.normal),
+      ...ofertas.expand((oferta) => oferta.itens),
+    ];
+    for (final opcao in opcoes) {
+      if (opcao.brindeId case final id?) {
+        estoque.putIfAbsent(id, () => opcao.saldoBrinde ?? 0);
+      }
+    }
     if (!mounted) return;
     setState(() {
       _categorias = categorias;
-      if (!categorias.any((c) => c.id == _categoriaId)) {
-        _categoriaId = categorias.firstOrNull?.id;
+      _ofertas = ofertas;
+      _estoquePorProduto = estoque;
+      _opcoes = {for (final opcao in opcoes) opcao.chave: opcao};
+      _vendasHabilitadas = cardapio['vendas_habilitadas'] != false;
+      if (!_categoriasMenu.any((c) => c.id == _categoriaId)) {
+        _categoriaId = _categoriasMenu.firstOrNull?.id;
       }
-      final ids = _produtos.map((p) => p.itemId).toSet();
+      if (!ofertas.any((oferta) => oferta.chave == _ofertaSelecionada))
+        _ofertaSelecionada = null;
       final tamanhoAnterior = _quantidades.length;
-      _quantidades.removeWhere((id, _) => !ids.contains(id));
+      _quantidades.removeWhere((id, _) => !_opcoes.containsKey(id));
       if (_quantidades.length != tamanhoAnterior) _selecaoId = null;
       _erroCarregamento = null;
     });
@@ -196,6 +240,7 @@ class _CaixaPageState extends State<CaixaPage> {
   Future<void> _aplicarResultado(Map<String, dynamic> pagamento) async {
     if (!mounted) return;
     setState(() => _receberPagamento(pagamento));
+    if (_pendente && _rolagemCardapio.hasClients) _rolagemCardapio.jumpTo(0);
     if (!_pendente) {
       try {
         await _carregarCardapio();
@@ -253,12 +298,12 @@ class _CaixaPageState extends State<CaixaPage> {
     }
   }
 
-  void _mudarQuantidade(ProdutoCaixa produto, int delta) => setState(() {
-    final quantidade = _quantidade(produto) + delta;
+  void _mudarQuantidade(OpcaoCaixa opcao, int delta) => setState(() {
+    final quantidade = _quantidade(opcao) + delta;
     if (quantidade == 0) {
-      _quantidades.remove(produto.itemId);
+      _quantidades.remove(opcao.chave);
     } else {
-      _quantidades[produto.itemId] = quantidade;
+      _quantidades[opcao.chave] = quantidade;
     }
     _selecaoId = null;
   });
@@ -269,7 +314,7 @@ class _CaixaPageState extends State<CaixaPage> {
     final selecaoId = _selecaoId ??= const Uuid().v4();
     final itens = [
       for (final entrada in _quantidades.entries)
-        {'cardapioitem_id': entrada.key, 'quantidade': entrada.value},
+        _opcoes[entrada.key]!.selecao(entrada.value),
     ];
     await _executar(() async {
       Map pagamento;
@@ -322,7 +367,8 @@ class _CaixaPageState extends State<CaixaPage> {
         _ultimaVendaVista = id;
         _quantidades.clear();
         _selecaoId = null;
-        _categoriaId = _categorias.firstOrNull?.id;
+        _categoriaId = _categoriasMenu.firstOrNull?.id;
+        _ofertaSelecionada = null;
         _buscaController.clear();
         _busca = '';
       });
@@ -338,8 +384,11 @@ class _CaixaPageState extends State<CaixaPage> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final categoria in _categorias)
+            for (final categoria in _categoriasMenu)
               ListTile(
+                leading: categoria.id == _categoriaOfertas.id
+                    ? const Icon(Icons.card_giftcard)
+                    : null,
                 title: Text(categoria.nome),
                 selected: categoria.id == _categoriaId,
                 trailing: categoria.id == _categoriaId
@@ -356,6 +405,7 @@ class _CaixaPageState extends State<CaixaPage> {
     FocusScope.of(context).unfocus();
     setState(() {
       _categoriaId = id;
+      _ofertaSelecionada = null;
       _busca = '';
     });
   }
@@ -434,6 +484,61 @@ class _CaixaPageState extends State<CaixaPage> {
     );
   }
 
+  Widget _vitrineOfertas() {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: LayoutBuilder(
+          builder: (context, constraints) => GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _ofertas.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent:
+                  (constraints.maxWidth - 12) * 0.4 +
+                  30 +
+                  MediaQuery.textScalerOf(context).scale(16) * 2.5,
+            ),
+            itemBuilder: (context, indice) {
+              final oferta = _ofertas[indice];
+              return CampanhaCardapioCaixa(
+                oferta: oferta,
+                onTap: () => setState(() => _ofertaSelecionada = oferta.chave),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _gradeProdutos(List<Widget> produtos, {required bool produtoUnico}) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final largura = produtoUnico
+                ? constraints.maxWidth.clamp(0.0, 340.0).toDouble()
+                : (constraints.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final produto in produtos)
+                  SizedBox(width: largura, child: produto),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final nomeLoja = _loja['nmloja']?.toString() ?? '';
@@ -479,19 +584,59 @@ class _CaixaPageState extends State<CaixaPage> {
     }
 
     final quantidadesPorProduto = _quantidadesPorProduto();
-    final podeEditar = !_ocupado && !_pendente && _erroCarregamento == null;
-    final estoqueInsuficiente = _produtos.any(
-      (produto) =>
-          _quantidade(produto) > 0 &&
-          quantidadesPorProduto[produto.produtoId]! > produto.estoque,
+    final podeEditar =
+        !_ocupado &&
+        !_pendente &&
+        _erroCarregamento == null &&
+        _vendasHabilitadas;
+    final estoqueInsuficiente = quantidadesPorProduto.entries.any(
+      (linha) => linha.value > (_estoquePorProduto[linha.key] ?? 0),
+    );
+    final quantidadesPorCampanha = <int, int>{};
+    for (final escolha in _quantidades.entries) {
+      if (_opcoes[escolha.key]?.campanhaId case final id?) {
+        quantidadesPorCampanha.update(
+          id,
+          (atual) => atual + escolha.value,
+          ifAbsent: () => escolha.value,
+        );
+      }
+    }
+    final campanhaEsgotada = _opcoes.values.any(
+      (opcao) =>
+          _quantidade(opcao) > 0 &&
+          opcao.restantes != null &&
+          (quantidadesPorCampanha[opcao.campanhaId] ?? 0) > opcao.restantes!,
     );
     final podeCobrar =
         podeEditar &&
         !estoqueInsuficiente &&
+        !campanhaEsgotada &&
         _total > 0 &&
         _loja['point_habilitada'] == true;
     final pesquisando = _busca.isNotEmpty;
+    final nomesCategorias = {
+      for (final categoria in _categorias)
+        for (final produto in categoria.itens) produto.itemId: categoria.nome,
+    };
+    final vendoOfertas = !pesquisando && _categoriaId == _categoriaOfertas.id;
+    final ofertaSelecionada = vendoOfertas
+        ? _ofertas
+              .where((oferta) => oferta.chave == _ofertaSelecionada)
+              .firstOrNull
+        : null;
+    final produtoUnico = ofertaSelecionada?.itens.length == 1;
     final itens = [
+      if (ofertaSelecionada != null)
+        for (final opcao in ofertaSelecionada.itens)
+          (opcao: opcao, categoria: null as String?),
+      if (pesquisando)
+        for (final oferta in _ofertas)
+          for (final opcao in oferta.itens)
+            if (normalizarTextoBusca(
+              '${opcao.produto.nome} ${opcao.produto.descricao} ${oferta.nome} ${opcao.nomeBrinde} ${nomesCategorias[opcao.produto.itemId] ?? ''}',
+            ).contains(_busca))
+              (opcao: opcao, categoria: oferta.nome),
       for (final categoria in _categorias)
         if (pesquisando || categoria.id == _categoriaId)
           for (final produto in categoria.itens)
@@ -499,13 +644,50 @@ class _CaixaPageState extends State<CaixaPage> {
                 normalizarTextoBusca(
                   '${produto.nome} ${categoria.nome} ${produto.descricao}',
                 ).contains(_busca))
-              (categoria: categoria, produto: produto),
+              (
+                categoria: pesquisando ? categoria.nome : null,
+                opcao: OpcaoCaixa.normal(produto),
+              ),
     ];
+    Widget card(({OpcaoCaixa opcao, String? categoria}) item) {
+      final opcao = item.opcao;
+      final quantidade = _quantidade(opcao);
+      final estoqueDisponivel = opcao.unidadesPorProduto.entries.every(
+        (consumo) =>
+            (quantidadesPorProduto[consumo.key] ?? 0) + consumo.value <=
+            (_estoquePorProduto[consumo.key] ?? 0),
+      );
+      final campanhaDisponivel =
+          opcao.restantes == null ||
+          (quantidadesPorCampanha[opcao.campanhaId] ?? 0) < opcao.restantes!;
+      return ProdutoCardapioCaixa(
+        key: ValueKey(opcao.chave),
+        opcao: opcao,
+        categoria: item.categoria,
+        compacto: !pesquisando,
+        produtoUnico: produtoUnico,
+        quantidade: quantidade,
+        onDiminuir: podeEditar && quantidade > 0
+            ? () => _mudarQuantidade(opcao, -1)
+            : null,
+        onAumentar:
+            podeEditar &&
+                opcao.preco > 0 &&
+                estoqueDisponivel &&
+                campanhaDisponivel &&
+                quantidade < 200 &&
+                (quantidade > 0 || _quantidades.length < 200)
+            ? () => _mudarQuantidade(opcao, 1)
+            : null,
+      );
+    }
+
     final logo = Theme.of(context).extension<MarcaOperacional>()?.logoLoja;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: appBar,
       body: CustomScrollView(
+        controller: _rolagemCardapio,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverToBoxAdapter(
@@ -563,6 +745,18 @@ class _CaixaPageState extends State<CaixaPage> {
                     child: Text(
                       'Ajuste as quantidades de acordo com o estoque disponível.',
                     ),
+                  ),
+                if (campanhaEsgotada)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Text(
+                      'Ajuste as quantidades de acordo com o limite da promoção.',
+                    ),
+                  ),
+                if (!_vendasHabilitadas)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Text('As vendas deste cardápio estão desativadas.'),
                   ),
                 if (_erroCarregamento case final erro?)
                   ListTile(
@@ -632,7 +826,7 @@ class _CaixaPageState extends State<CaixaPage> {
                       IconButton.outlined(
                         tooltip: 'Ver todas as categorias',
                         icon: const Icon(Icons.list_rounded),
-                        onPressed: _categorias.isEmpty
+                        onPressed: _categoriasMenu.isEmpty
                             ? null
                             : _escolherCategoria,
                         style: IconButton.styleFrom(
@@ -646,19 +840,22 @@ class _CaixaPageState extends State<CaixaPage> {
                     ],
                   ),
                 ),
-                if (!pesquisando && _categorias.isNotEmpty)
+                if (!pesquisando && _categoriasMenu.isNotEmpty)
                   SizedBox(
                     height: 60 + MediaQuery.textScalerOf(context).scale(12),
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                       children: [
-                        for (final categoria in _categorias)
+                        for (final categoria in _categoriasMenu)
                           CategoriaCardapioCaixa(
                             categoria: categoria,
                             selecionada: categoria.id == _categoriaId,
-                            onTap: () =>
-                                setState(() => _categoriaId = categoria.id),
+                            ofertas: categoria.id == _categoriaOfertas.id,
+                            onTap: () => setState(() {
+                              _categoriaId = categoria.id;
+                              _ofertaSelecionada = null;
+                            }),
                           ),
                       ],
                     ),
@@ -666,40 +863,52 @@ class _CaixaPageState extends State<CaixaPage> {
               ],
             ),
           ),
-          if (itens.isEmpty && !_ocupado && _erroCarregamento == null)
+          if (vendoOfertas && ofertaSelecionada == null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                child: _vitrineOfertas(),
+              ),
+            )
+          else if (itens.isEmpty && !_ocupado && _erroCarregamento == null)
             const SliverFillRemaining(
               hasScrollBody: false,
               child: Center(child: Text('Nenhum produto encontrado.')),
             )
-          else
+          else if (pesquisando)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
               sliver: SliverList.separated(
                 itemCount: itens.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, indice) {
-                  final (:categoria, :produto) = itens[indice];
-                  final quantidade = _quantidade(produto);
-                  final selecionadas =
-                      quantidadesPorProduto[produto.produtoId] ?? 0;
-                  return ProdutoCardapioCaixa(
-                    key: ValueKey(produto.itemId),
-                    produto: produto,
-                    categoria: pesquisando ? categoria.nome : null,
-                    quantidade: quantidade,
-                    onDiminuir: podeEditar && quantidade > 0
-                        ? () => _mudarQuantidade(produto, -1)
-                        : null,
-                    onAumentar:
-                        podeEditar &&
-                            produto.preco > 0 &&
-                            selecionadas < produto.estoque &&
-                            quantidade < 200 &&
-                            (quantidade > 0 || _quantidades.length < 200)
-                        ? () => _mudarQuantidade(produto, 1)
-                        : null,
-                  );
-                },
+                itemBuilder: (context, indice) => card(itens[indice]),
+              ),
+            )
+          else if (itens.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                child: Column(
+                  children: [
+                    if (ofertaSelecionada != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          ofertaSelecionada.nome,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green.shade700,
+                          ),
+                        ),
+                      ),
+                    _gradeProdutos(
+                      itens.map(card).toList(),
+                      produtoUnico: produtoUnico,
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

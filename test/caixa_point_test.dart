@@ -149,6 +149,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('0'), findsOneWidget);
           expect(cobrancas, 0);
+          await tester.ensureVisible(find.byTooltip('Aumentar quantidade'));
+          await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pumpAndSettle();
         }
@@ -218,6 +220,101 @@ void main() {
       }, () => client);
     });
   }
+
+  testWidgets(
+    'vitrine de promoções abre a campanha e envia o pacote para a Point',
+    (tester) async {
+      configurarSessaoCashier(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      var cobrancas = 0;
+      final client = MockClient((request) async {
+        if (request.method == 'POST' &&
+            request.url.path == '/caixa/checkout/point') {
+          cobrancas++;
+          final dados = jsonDecode(request.body) as Map;
+          expect(dados['valor'], '15.00');
+          expect(dados['selecao']['itens'], [
+            {'cardapioitem_id': 21, 'quantidade': 1, 'campanha_id': 29},
+          ]);
+        }
+        final Object resposta = switch (request.url.path) {
+          '/caixa/contexto' => {
+            'nmloja': 'Loja de teste',
+            'point_habilitada': true,
+          },
+          '/caixa/checkout/point/ultimo' => {},
+          '/caixa/checkout/point' => {'id': 11, 'status': 'PENDENTE'},
+          '/caixa/cardapio' => {
+            ...cardapioCaixa(),
+            'ofertas': [
+              {
+                'chave': 'campanha-29',
+                'tipo': 'PACOTE',
+                'nmcampanha': r'Três águas por R$ 15',
+                'restantes': 1,
+                'itens': [
+                  {
+                    'cardapioitem_id': 21,
+                    'campanha_id': 29,
+                    'unidades': 3,
+                    'preco': 15,
+                  },
+                ],
+              },
+              {
+                'chave': 'campanha-30',
+                'tipo': 'CORTESIA',
+                'nmcampanha': 'Água cortesia',
+                'itens': [
+                  {'cardapioitem_id': 21, 'campanha_id': 30, 'preco': 0},
+                ],
+              },
+            ],
+          },
+          _ => fail('Rota fora da simulação: ${request.url.path}'),
+        };
+        return http.Response(
+          jsonEncode(resposta),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(const ClubbarQRCodeApp());
+        await tester.pumpAndSettle();
+        expect(find.text('Promoções/Cortesias'), findsOneWidget);
+        expect(find.text('Bebidas'), findsOneWidget);
+        await tester.tap(find.byTooltip('Ver todas as categorias'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'Porções'));
+        await tester.pumpAndSettle();
+        expect(find.text('Batata frita'), findsOneWidget);
+        await tester.tap(find.text('Promoções/Cortesias'));
+        await tester.pumpAndSettle();
+        expect(find.text('Água cortesia'), findsNothing);
+        await tester.tap(find.text(r'Três águas por R$ 15'));
+        await tester.pumpAndSettle();
+        expect(find.text('3 unidades por pacote'), findsOneWidget);
+        await tester.ensureVisible(find.byTooltip('Aumentar quantidade'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Aumentar quantidade'));
+        await tester.pumpAndSettle();
+        final aumentar = find.widgetWithIcon(IconButton, Icons.add_rounded);
+        expect(tester.widget<IconButton>(aumentar).onPressed, isNull);
+        expect(cobrancas, 0);
+        await tester.tap(
+          find.widgetWithIcon(FilledButton, Icons.point_of_sale),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Aguardando pagamento na Point.'), findsOneWidget);
+        expect(cobrancas, 1);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => client);
+    },
+  );
 
   testWidgets('exibe o catálogo antes da configuração do estoque', (
     tester,
