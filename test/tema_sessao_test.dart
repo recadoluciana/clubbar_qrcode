@@ -160,7 +160,8 @@ void main() {
             'pendentes': 13,
             'em_preparacao': 4,
           },
-          '/caixa/produtos' => [],
+          '/caixa/contexto' => {'nmloja': nomeLoja},
+          '/caixa/cardapio' => {'categorias': []},
           '/eventos/leitor-ingressos/proximos' => [],
           _ => {},
         };
@@ -213,11 +214,13 @@ void main() {
         expect(tester.widget<Image>(logoDaLoja).semanticLabel, nomeLoja);
         expect(
           tester.getSize(logoDaLoja),
-          Size(248, cargo == 'CASHIER' ? 128 : 88),
+          cargo == 'CASHIER' ? const Size(42, 42) : const Size(248, 88),
         );
         expect(
           tester.getRect(logoDaLoja).top,
-          greaterThanOrEqualTo(tester.getRect(barra).bottom + 16),
+          greaterThanOrEqualTo(
+            tester.getRect(barra).bottom + (cargo == 'CASHIER' ? 14 : 16),
+          ),
         );
         expect(find.widgetWithText(AppBar, 'Work'), findsNothing);
         expect(find.text('Barman/Waiter'), findsNothing);
