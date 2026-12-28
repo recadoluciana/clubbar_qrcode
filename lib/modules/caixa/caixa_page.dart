@@ -478,29 +478,30 @@ class _CaixaPageState extends State<CaixaPage> {
     );
   }
 
+  Future<void> _atualizarCaixa() async {
+    await Future.wait([
+      _executar(_carregar),
+      if (widget.onAtualizarLoja case final atualizarLoja?) atualizarLoja(),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final nomeLoja = _loja['nmloja']?.toString() ?? '';
+    final tema = Theme.of(context);
+    final marca = tema.extension<MarcaOperacional>();
+    final nomeLoja = _loja['nmloja']?.toString() ?? marca?.nomeLoja ?? '';
+    final sair = _ocupado ? null : () => StorageService.clearToken();
+    final atualizar = IconButton(
+      tooltip: 'Atualizar',
+      onPressed: _ocupado ? null : _atualizarCaixa,
+      icon: const Icon(Icons.refresh),
+      color: tema.colorScheme.primary,
+    );
     final appBar = ClubbarAppBar(
       mostrarSair: true,
       mostrarCargo: true,
-      onSair: _ocupado ? null : () => StorageService.clearToken(),
-      actions: [
-        if (!_pendente)
-          IconButton(
-            tooltip: 'Atualizar',
-            onPressed: _ocupado
-                ? null
-                : () async {
-                    await Future.wait([
-                      _executar(_carregar),
-                      if (widget.onAtualizarLoja case final atualizarLoja?)
-                        atualizarLoja(),
-                    ]);
-                  },
-            icon: const Icon(Icons.refresh),
-          ),
-      ],
+      onSair: sair,
+      actions: [if (!_pendente) atualizar],
     );
 
     if (_pendente) {
@@ -669,49 +670,68 @@ class _CaixaPageState extends State<CaixaPage> {
       );
     }
 
-    final logo = Theme.of(context).extension<MarcaOperacional>()?.logoLoja;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
-      appBar: appBar,
       body: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                if (_ocupado) const LinearProgressIndicator(),
-                ClubbarPageHeader(
-                  titulo: 'Frente de caixa',
-                  tituloWidget: Row(
-                    children: [
-                      if (logo?.isNotEmpty == true)
-                        const ClubbarLogoLoja(
-                          largura: 42,
-                          altura: 42,
-                          padding: EdgeInsets.only(right: 10),
-                        ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+          PinnedHeaderSliver(
+            child: SafeArea(
+              bottom: false,
+              child: ClubbarPageHeader(
+                titulo: nomeLoja.isEmpty ? 'Cashier' : nomeLoja,
+                padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                tituloWidget: Row(
+                  children: [
+                    Image.asset(
+                      marca?.coruja ?? 'assets/images/coruja_cashier.png',
+                      width: 54,
+                      height: 54,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (nomeLoja.isNotEmpty)
                             Text(
-                              nomeLoja.isEmpty ? 'Frente de caixa' : nomeLoja,
+                              nomeLoja,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
-                            if (nomeLoja.isNotEmpty)
-                              const Text(
-                                'Frente de caixa',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                          ],
-                        ),
+                          Text(
+                            'Cashier',
+                            style: TextStyle(
+                              fontSize: nomeLoja.isEmpty ? 17 : 12,
+                              color: tema.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    atualizar,
+                    IconButton(
+                      tooltip: 'Sair',
+                      onPressed: sair,
+                      icon: const Icon(Icons.logout_rounded),
+                      color: tema.colorScheme.primary,
+                    ),
+                  ],
                 ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                if (_ocupado) const LinearProgressIndicator(),
                 if (_status.isNotEmpty && _status != 'PAGO')
                   Card(
                     child: Padding(

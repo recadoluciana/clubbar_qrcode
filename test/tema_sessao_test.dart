@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:clubbar_qrcode/core/config/api_config.dart';
 import 'package:clubbar_qrcode/core/services/cargo_operacional.dart';
 import 'package:clubbar_qrcode/core/services/storage_service.dart';
+import 'package:clubbar_qrcode/core/widgets/clubbar_page_header.dart';
 import 'package:clubbar_qrcode/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -114,7 +115,7 @@ void main() {
       'Olá, Ticket Checker 1 - Copo a Copo',
       Color(0xFF6B3CB0),
     ),
-    'CASHIER': ('Cashier', 'Frente de caixa', Color(0xFFB32630)),
+    'CASHIER': ('Cashier', 'Cashier', Color(0xFFB32630)),
     'MOTOBOY': (
       'Delivery Rider',
       'Olá, Delivery Rider 1 - Oh! Madalena',
@@ -124,7 +125,7 @@ void main() {
 
   for (final MapEntry(key: cargo, value: (opcao, titulo, cor))
       in perfis.entries) {
-    testWidgets('Barra branca e coruja de $cargo na sessão', (tester) async {
+    testWidgets('Cabeçalho e coruja de $cargo na sessão', (tester) async {
       configurarSessaoVazia(tester);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 640);
@@ -181,31 +182,60 @@ void main() {
       Color corAtual(Finder tela) =>
           Theme.of(tester.element(tela)).colorScheme.primary;
       final barra = find.byType(AppBar);
+      final caixa = cargo == 'CASHIER';
+      final cabecalho = caixa ? find.byType(ClubbarPageHeader) : barra;
       final materialDaBarra = find
           .descendant(of: barra, matching: find.byType(Material))
           .first;
       final coruja = find.descendant(
-        of: barra,
+        of: cabecalho,
         matching: find.image(
           AssetImage('assets/images/coruja_${cargo.toLowerCase()}.png'),
         ),
       );
       final cargoNaBarra = find.descendant(
-        of: barra,
+        of: cabecalho,
         matching: find.text(opcao),
       );
       final logoDaLoja = find.image(
         NetworkImage(ApiConfig.buildUrl(caminhoLogo)),
       );
 
-      void verificarBarraDoCargo() {
-        expect(tester.getSize(barra).height, 90);
-        expect(tester.widget<Material>(materialDaBarra).color, Colors.white);
-        final appBar = tester.widget<AppBar>(barra);
-        expect(appBar.foregroundColor, cor);
-        expect(appBar.shape, isNull);
+      void verificarCabecalhoDoCargo() {
+        if (caixa) {
+          expect(barra, findsNothing);
+          expect(cabecalho, findsOneWidget);
+          final lojaNoCabecalho = find.descendant(
+            of: cabecalho,
+            matching: find.text(nomeLoja),
+          );
+          expect(lojaNoCabecalho, findsOneWidget);
+          expect(
+            tester.getRect(lojaNoCabecalho).bottom,
+            lessThanOrEqualTo(tester.getRect(cargoNaBarra).top),
+          );
+          expect(logoDaLoja, findsNothing);
+          expect(find.byTooltip('Atualizar').hitTestable(), findsOneWidget);
+        } else {
+          expect(tester.getSize(barra).height, 90);
+          expect(tester.widget<Material>(materialDaBarra).color, Colors.white);
+          final appBar = tester.widget<AppBar>(barra);
+          expect(appBar.foregroundColor, cor);
+          expect(appBar.shape, isNull);
+          expect(logoDaLoja, findsOneWidget);
+          expect(tester.widget<Image>(logoDaLoja).semanticLabel, nomeLoja);
+          expect(tester.getSize(logoDaLoja), const Size(248, 88));
+          expect(
+            tester.getRect(logoDaLoja).top,
+            greaterThanOrEqualTo(tester.getRect(barra).bottom + 16),
+          );
+          expect(
+            tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar,
+            isNull,
+          );
+        }
         expect(coruja, findsOneWidget);
-        expect(tester.getSize(coruja).height, 76);
+        expect(tester.getSize(coruja).height, caixa ? 54 : 76);
         expect(cargoNaBarra, findsOneWidget);
         expect(find.text(opcao), findsOneWidget);
         expect(
@@ -216,26 +246,8 @@ void main() {
           tester.getRect(cargoNaBarra).right,
           lessThanOrEqualTo(tester.getRect(find.byTooltip('Sair')).left),
         );
-        expect(logoDaLoja, findsOneWidget);
-        expect(tester.widget<Image>(logoDaLoja).semanticLabel, nomeLoja);
-        expect(
-          tester.getSize(logoDaLoja),
-          cargo == 'CASHIER' ? const Size(42, 42) : const Size(248, 88),
-        );
-        expect(
-          tester.getRect(logoDaLoja).top,
-          greaterThanOrEqualTo(
-            tester.getRect(barra).bottom + (cargo == 'CASHIER' ? 14 : 16),
-          ),
-        );
         expect(find.bySemanticsLabel('Clubbar Staff'), findsNothing);
         expect(find.text('Barman/Waiter'), findsNothing);
-        if (cargo != 'CASHIER') {
-          expect(
-            tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar,
-            isNull,
-          );
-        }
       }
 
       await http.runWithClient(() async {
@@ -263,7 +275,7 @@ void main() {
         final tela = find.text(titulo);
         expect(tela, findsOneWidget);
         expect(corAtual(tela), cor);
-        verificarBarraDoCargo();
+        verificarCabecalhoDoCargo();
 
         if (atendimentoBar) {
           expect(find.text('13'), findsOneWidget);
@@ -319,7 +331,7 @@ void main() {
         await tester.pumpWidget(const ClubbarQRCodeApp());
         await tester.pumpAndSettle();
         expect(corAtual(tela), cor);
-        verificarBarraDoCargo();
+        verificarCabecalhoDoCargo();
 
         await tester.tap(find.byTooltip('Sair'));
         await tester.pumpAndSettle();
