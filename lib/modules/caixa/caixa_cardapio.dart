@@ -1,0 +1,370 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/config/api_config.dart';
+import 'categoria_icon_utils.dart';
+
+class CategoriaCaixa {
+  CategoriaCaixa.fromJson(Map json)
+    : id = json['id'] as int,
+      nome = json['nome'] as String,
+      icone = json['icone'] as String?,
+      itens = (json['itens'] as List)
+          .map((item) => ProdutoCaixa.fromJson(item as Map))
+          .toList(growable: false);
+
+  final int id;
+  final String nome;
+  final String? icone;
+  final List<ProdutoCaixa> itens;
+}
+
+class ProdutoCaixa {
+  ProdutoCaixa.fromJson(Map json)
+    : itemId = json['cardapioitem_id'] as int,
+      produtoId = json['produto_id'] as int,
+      nome = json['nome'] as String,
+      descricao = (json['descricao'] as String? ?? '').trim(),
+      foto = (json['foto'] as String? ?? '').trim(),
+      preco = _centavos(json['preco']),
+      precoOriginal = _centavos(json['preco_original']),
+      saldo = json['saldo'] as int?,
+      reservado = json['reservado'] as int? ?? 0;
+
+  final int itemId;
+  final int produtoId;
+  final String nome;
+  final String descricao;
+  final String foto;
+  final int preco;
+  final int precoOriginal;
+  final int? saldo;
+  final int reservado;
+
+  int get estoque => (saldo ?? 0) - reservado;
+
+  static int _centavos(dynamic valor) =>
+      ((double.tryParse('$valor') ?? 0) * 100).round();
+}
+
+class CategoriaCardapioCaixa extends StatelessWidget {
+  const CategoriaCardapioCaixa({
+    super.key,
+    required this.categoria,
+    required this.selecionada,
+    required this.onTap,
+  });
+
+  final CategoriaCaixa categoria;
+  final bool selecionada;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final borda = BorderRadius.circular(13);
+    return Padding(
+      padding: const EdgeInsets.only(right: 7),
+      child: Material(
+        color: selecionada ? Colors.amber : Colors.white,
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: borda,
+          side: BorderSide(
+            color: selecionada ? Colors.amber : Colors.grey.shade300,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: borda,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 62),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  CategoriaIconUtils.porCategoria(
+                    categoria.nome,
+                    categoria.icone,
+                  ),
+                  color: CategoriaIconUtils.corPorNome(categoria.nome),
+                  size: 18,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  categoria.nome,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ProdutoCardapioCaixa extends StatelessWidget {
+  const ProdutoCardapioCaixa({
+    super.key,
+    required this.produto,
+    required this.quantidade,
+    required this.onAumentar,
+    required this.onDiminuir,
+    this.categoria,
+  });
+
+  final ProdutoCaixa produto;
+  final int quantidade;
+  final VoidCallback? onAumentar;
+  final VoidCallback? onDiminuir;
+  final String? categoria;
+
+  static final _moeda = NumberFormat.currency(locale: 'pt_BR', symbol: r'R$');
+
+  @override
+  Widget build(BuildContext context) {
+    final url = ApiConfig.buildUrl(produto.foto);
+    final foto = url.isEmpty
+        ? const Icon(Icons.fastfood_outlined, size: 34)
+        : Image.network(
+            url,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, _, _) =>
+                const Icon(Icons.image_not_supported_outlined, size: 30),
+          );
+    final disponibilidade = produto.saldo == null
+        ? 'Estoque não cadastrado'
+        : produto.estoque <= 0
+        ? 'Sem estoque no caixa'
+        : '${produto.estoque} disponíveis';
+
+    return Material(
+      color: Colors.white,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              produto.nome,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            if (categoria case final nome?)
+              Text(
+                nome,
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              ),
+            if (produto.descricao.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              _DescricaoExpansivel(descricao: produto.descricao),
+            ],
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Container(
+                  height: 80,
+                  width: 80,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: url.isEmpty ? Colors.grey.shade100 : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: InkWell(
+                    onTap: url.isEmpty
+                        ? null
+                        : () => showDialog<void>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: Text(produto.nome),
+                              content: Image.network(
+                                url,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.image_not_supported_outlined,
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Fechar'),
+                                ),
+                              ],
+                            ),
+                          ),
+                    child: foto,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (produto.precoOriginal > produto.preco)
+                        Text(
+                          _moeda.format(produto.precoOriginal / 100),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      Text(
+                        _moeda.format(produto.preco / 100),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        disponibilidade,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: quantidade > 0
+                        ? Colors.amber.shade100
+                        : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Diminuir quantidade',
+                        onPressed: onDiminuir,
+                        icon: const Icon(Icons.remove_rounded, size: 19),
+                      ),
+                      Text(
+                        '$quantidade',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      IconButton(
+                        tooltip: 'Aumentar quantidade',
+                        onPressed: onAumentar,
+                        icon: const Icon(Icons.add_rounded, size: 19),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DescricaoExpansivel extends StatefulWidget {
+  const _DescricaoExpansivel({super.key, required this.descricao});
+
+  final String descricao;
+
+  @override
+  State<_DescricaoExpansivel> createState() => _DescricaoExpansivelState();
+}
+
+class _DescricaoExpansivelState extends State<_DescricaoExpansivel> {
+  bool expandida = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = TextStyle(
+      fontSize: 13,
+      height: 1.2,
+      color: Colors.grey.shade700,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final medidor = TextPainter(
+          text: TextSpan(text: widget.descricao, style: estilo),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 2,
+        )..layout(maxWidth: constraints.maxWidth);
+        final precisaExpandir = medidor.didExceedMaxLines;
+        medidor.dispose();
+        if (!precisaExpandir) return Text(widget.descricao, style: estilo);
+
+        const estiloAcao = TextStyle(
+          fontSize: 13,
+          height: 1.2,
+          color: Colors.black,
+          fontWeight: FontWeight.bold,
+        );
+        var texto = widget.descricao;
+        if (!expandida) {
+          final caracteres = widget.descricao.runes.toList();
+          var inicio = 0;
+          var fim = caracteres.length;
+          while (inicio < fim) {
+            final meio = (inicio + fim + 1) ~/ 2;
+            final trecho = String.fromCharCodes(
+              caracteres.take(meio),
+            ).trimRight();
+            final teste = TextPainter(
+              text: TextSpan(
+                style: estilo,
+                children: [
+                  TextSpan(text: '$trecho... '),
+                  const TextSpan(text: 'Leia mais...', style: estiloAcao),
+                ],
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 2,
+            )..layout(maxWidth: constraints.maxWidth);
+            final cabe = !teste.didExceedMaxLines;
+            teste.dispose();
+            if (cabe) {
+              inicio = meio;
+            } else {
+              fim = meio - 1;
+            }
+          }
+          texto =
+              '${String.fromCharCodes(caracteres.take(inicio)).trimRight()}...';
+        }
+        return Text.rich(
+          TextSpan(
+            style: estilo,
+            children: [
+              TextSpan(text: '$texto '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: InkWell(
+                  onTap: () => setState(() => expandida = !expandida),
+                  child: Text(
+                    expandida ? 'Ler menos' : 'Leia mais...',
+                    style: estiloAcao,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
