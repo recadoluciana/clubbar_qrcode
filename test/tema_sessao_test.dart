@@ -51,17 +51,21 @@ void main() {
     );
   });
 
-  testWidgets('A logomarca do Clubbar Work se integra à barra cinza', (
+  testWidgets('A logomarca do Clubbar Staff se integra à barra cinza', (
     tester,
   ) async {
     configurarSessaoVazia(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     final captura = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(key: captura, child: const ClubbarQRCodeApp()),
     );
     await tester.pumpAndSettle();
 
-    const marca = AssetImage('assets/images/clubbar_wordmark.png');
+    const marca = AssetImage('assets/images/clubbar_staff_wordmark.png');
     final logo = find.image(marca);
     await tester.runAsync(() => precacheImage(marca, tester.element(logo)));
     await tester.pumpAndSettle();
@@ -87,8 +91,10 @@ void main() {
     final topoLogo = area.top.ceil() + 1;
     expect(pixel(area.left.ceil() + 1, topoLogo), pixel(4, topoLogo));
     expect(pixel(4, topoLogo), const Color(0xFF374151));
-    expect(find.bySemanticsLabel('Clubbar Work'), findsOneWidget);
-    expect(find.widgetWithText(AppBar, 'Work'), findsOneWidget);
+    expect(find.bySemanticsLabel('Clubbar Staff'), findsOneWidget);
+    expect(tester.getRect(find.byType(AppBar)).contains(area.center), isTrue);
+    expect(area.left, greaterThanOrEqualTo(0));
+    expect(area.right, lessThanOrEqualTo(320));
     final pixelsCentrais = [
       for (var x = area.left.ceil(); x < area.right.floor(); x++)
         pixel(x, area.center.dy.round()),
@@ -222,7 +228,7 @@ void main() {
             tester.getRect(barra).bottom + (cargo == 'CASHIER' ? 14 : 16),
           ),
         );
-        expect(find.widgetWithText(AppBar, 'Work'), findsNothing);
+        expect(find.bySemanticsLabel('Clubbar Staff'), findsNothing);
         expect(find.text('Barman/Waiter'), findsNothing);
         if (cargo != 'CASHIER') {
           expect(
@@ -238,7 +244,7 @@ void main() {
         final logo = find.descendant(
           of: find.byType(AppBar),
           matching: find.image(
-            const AssetImage('assets/images/clubbar_wordmark.png'),
+            const AssetImage('assets/images/clubbar_staff_wordmark.png'),
           ),
         );
         expect(logo, findsOneWidget);

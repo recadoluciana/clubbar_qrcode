@@ -11,7 +11,7 @@
         android:required="false" />
 
     <application
-        android:label="Clubbar Work"
+        android:label="Clubbar Staff"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

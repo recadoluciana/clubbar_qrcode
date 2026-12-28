@@ -66,26 +66,15 @@ class _LoginPageState extends State<LoginPage> {
           excludeSemantics: true,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ColorFiltered(
-                  // Mescla o fundo preto da marca com o cinza da barra.
-                  colorFilter: ColorFilter.mode(
-                    cores.primary,
-                    BlendMode.screen,
-                  ),
-                  child: const Image(
-                    image: AssetImage('assets/images/clubbar_wordmark.png'),
-                    height: 34,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                const Text(
-                  'Work',
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
-                ),
-              ],
+            child: ColorFiltered(
+              // O fundo preto assume o cinza da barra de login.
+              colorFilter: ColorFilter.mode(cores.primary, BlendMode.screen),
+              child: const Image(
+                image: AssetImage('assets/images/clubbar_staff_wordmark.png'),
+                width: 240,
+                height: 54,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
         ),
